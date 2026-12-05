@@ -1,0 +1,41 @@
+import { leanColor } from "../lib/color";
+import type { RankedArticle } from "../lib/rank";
+
+export function ArticleCard({ article }: { article: RankedArticle }) {
+  const pip = leanColor(article.score);
+
+  return (
+    <article className="card">
+      <header className="card-head">
+        <span className="pip" style={{ background: pip }} aria-hidden="true" />
+        <p className="outlet">{article.outlet.name}</p>
+        <p
+          className="score"
+          title="Sample score, 0 more liberal to 100 more conservative"
+        >
+          <span className="visually-hidden">Sample score </span>
+          {article.score}
+        </p>
+      </header>
+      <h3 className="headline">
+        <a
+          href={article.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {article.headline}
+        </a>
+      </h3>
+      <p className="snippet">{article.snippet}</p>
+      <a
+        className="read"
+        href={article.url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Read at {article.outlet.name}
+        <span aria-hidden="true"> ↗</span>
+      </a>
+    </article>
+  );
+}
