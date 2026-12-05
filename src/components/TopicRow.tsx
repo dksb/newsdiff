@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { RankedTopic } from "../lib/rank";
 import { ArticleCard } from "./ArticleCard";
 
@@ -10,6 +10,28 @@ export function TopicRow({
   index: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(true);
+
+  const updateNudges = useCallback(() => {
+    const el = scroller.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 8);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  }, []);
+
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    updateNudges();
+    el.addEventListener("scroll", updateNudges, { passive: true });
+    const ro = new ResizeObserver(updateNudges);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", updateNudges);
+      ro.disconnect();
+    };
+  }, [updateNudges]);
 
   function scroll(direction: number) {
     scroller.current?.scrollBy({
@@ -27,26 +49,36 @@ export function TopicRow({
         </p>
         <h2 id={`${topic.id}-title`}>{topic.title}</h2>
         <p className="dek">{topic.dek}</p>
-        <div className="axis" aria-hidden="true">
-          <span>More liberal</span>
-          <span className="axis-line" />
-          <span>More conservative</span>
+        <div className="topic-toolbar">
+          <div className="axis" aria-hidden="true">
+            <span>More liberal</span>
+            <span className="axis-line" />
+            <span>More conservative</span>
+          </div>
+          <div className="nudges">
+            <button
+              type="button"
+              className="nudge"
+              onClick={() => scroll(-1)}
+              disabled={!canLeft}
+              aria-label={`Scroll ${topic.kicker} toward more liberal coverage`}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="nudge"
+              onClick={() => scroll(1)}
+              disabled={!canRight}
+              aria-label={`Scroll ${topic.kicker} toward more conservative coverage`}
+            >
+              ›
+            </button>
+          </div>
         </div>
-        <p className="axis-live visually-hidden">
-          Coverage ordered left to right by sample score, more liberal to more
-          conservative. {topic.articles.length} outlets.
-        </p>
       </div>
 
       <div className="carousel-wrap">
-        <button
-          type="button"
-          className="nudge nudge-left"
-          onClick={() => scroll(-1)}
-          aria-label={`Scroll ${topic.kicker} toward more liberal coverage`}
-        >
-          ‹
-        </button>
         <div
           className="carousel"
           ref={scroller}
@@ -61,14 +93,6 @@ export function TopicRow({
             />
           ))}
         </div>
-        <button
-          type="button"
-          className="nudge nudge-right"
-          onClick={() => scroll(1)}
-          aria-label={`Scroll ${topic.kicker} toward more conservative coverage`}
-        >
-          ›
-        </button>
       </div>
     </section>
   );

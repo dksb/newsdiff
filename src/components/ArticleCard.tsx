@@ -12,8 +12,8 @@ export function ArticleCard({ article }: { article: RankedArticle }) {
         <p
           className="score"
           title="Sample score, 0 more liberal to 100 more conservative"
+          aria-label={`Sample score ${article.score} of 100, left to right`}
         >
-          <span className="visually-hidden">Sample score </span>
           {article.score}
         </p>
       </header>

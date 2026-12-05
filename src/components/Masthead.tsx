@@ -20,7 +20,7 @@ export function Masthead({ topics }: { topics: SampleTopic[] }) {
       </p>
       <p className="tagline">India’s news, left to right</p>
       <time className="edition-date" dateTime={SAMPLE_DAY.isoDate}>
-        {SAMPLE_DAY.displayDate}
+        {SAMPLE_DAY.label} · {SAMPLE_DAY.displayDate} · {SAMPLE_DAY.timezone}
       </time>
       <p className="standfirst">{SAMPLE_DAY.standfirst}</p>
       <p className="score-note">
