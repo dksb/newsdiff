@@ -199,14 +199,15 @@ a {
 
 .kicker {
   display: flex;
-  align-items: center;
-  gap: 0.55rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   margin: 0 0 0.35rem;
   color: var(--masthead);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-transform: none;
 }
 
 .kicker span {
@@ -427,7 +428,7 @@ a {
 
 .card-head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto 1fr;
   align-items: center;
   gap: 0.45rem;
   margin-bottom: 0.7rem;
@@ -448,29 +449,6 @@ a {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.score {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.12rem;
-  color: var(--lean, var(--ink));
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-}
-
-.lean-word {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.score-num {
-  font-size: 0.82rem;
-  font-weight: 700;
 }
 
 .headline {

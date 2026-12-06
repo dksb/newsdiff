@@ -19,15 +19,10 @@ export function ArticleCard({
       <header className="card-head">
         <span className="pip" aria-hidden="true" />
         <p className="outlet">{article.outlet.name}</p>
-        <p
-          className="score"
-          title={`${leaning}. Sample score ${article.score}, 0 left leaning to 100 right leaning`}
-          aria-label={`${leaning}. Sample score ${article.score} of 100, left to right`}
-        >
-          <span className="lean-word">{leaning}</span>
-          <span className="score-num">{article.score}</span>
-        </p>
       </header>
+      <span className="visually-hidden">
+        {leaning}. Sample score {article.score} of 100, left to right.
+      </span>
       <h3 className="headline">{article.headline}</h3>
       {article.snippet &&
       article.snippet.toLowerCase() !== article.headline.toLowerCase() ? (

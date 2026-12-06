@@ -5,6 +5,7 @@ const OLLAMA_URL = (process.env.OLLAMA_HOST ?? "http://127.0.0.1:11434").replace
 
 export const PRIMARY_MODEL = "qwen2.5:1.5b-instruct-q4_K_M";
 export const FALLBACK_MODEL = "llama3.2:1b";
+export const EMBED_MODEL = "qwen3-embedding:0.6b";
 
 let activeModel = PRIMARY_MODEL;
 
@@ -99,6 +100,55 @@ export async function ollamaJson<T>(
     }
     throw err;
   }
+}
+
+function l2normalize(vec: number[]): number[] {
+  let n = 0;
+  for (const x of vec) n += x * x;
+  const den = Math.sqrt(n) || 1;
+  return vec.map((x) => x / den);
+}
+
+export async function embedTexts(texts: string[]): Promise<number[][]> {
+  if (!texts.length) return [];
+  const out: number[][] = [];
+  const chunk = 24;
+  for (let i = 0; i < texts.length; i += chunk) {
+    const slice = texts.slice(i, i + chunk);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60_000);
+    try {
+      const res = await fetch(`${OLLAMA_URL}/api/embed`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctrl.signal,
+        body: JSON.stringify({ model: EMBED_MODEL, input: slice }),
+      });
+      const data = (await res.json()) as {
+        embeddings?: number[][];
+        error?: string;
+      };
+      if (!res.ok || data.error || !data.embeddings?.length) {
+        throw new Error(data.error || `embed ${res.status}`);
+      }
+      if (data.embeddings.length !== slice.length) {
+        throw new Error(
+          `embed count ${data.embeddings.length} != ${slice.length}`,
+        );
+      }
+      for (const vec of data.embeddings) out.push(l2normalize(vec));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return out;
+}
+
+export function cosine(a: number[], b: number[]): number {
+  let s = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) s += a[i] * b[i];
+  return s;
 }
 
 export async function runnerRamMb(): Promise<number> {

@@ -219,6 +219,10 @@ async function clusterToTopic(
     fallbackTitle: title,
     outletCount: articles.length,
   });
+  const copyWords = copy.title.split(" ").filter(Boolean);
+  if (copyWords.length < 5 || /^(india|national|opposition|politics|sports|world)\b/i.test(copy.title)) {
+    copy.title = title;
+  }
   const image = await topicImage(articles, ogBudget);
   const dek = `${articles.length} outlet${articles.length === 1 ? "" : "s"} · sample scores, not AI ranked`;
   return {
@@ -301,7 +305,7 @@ export async function refreshDay(now = new Date()): Promise<DayPayload> {
   const incoming = await snapshotDay(now);
   const stored = readStoredDay(incoming.isoDate);
   if (!stored) return incoming;
-  return mergePayloads(stored, incoming);
+  return await mergePayloads(stored, incoming);
 }
 
 export async function buildDay(now = new Date()): Promise<DayPayload> {

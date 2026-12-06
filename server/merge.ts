@@ -1,25 +1,13 @@
 import { rankTopic } from "../src/lib/rank";
 import type { DayArticle, DayPayload, RankedTopic } from "../src/lib/types";
-import { keysFromText, keysSuggestSameEvent } from "./cluster";
+import { cosine, embedTexts } from "./ollama";
 import { MAX_TOPICS, coverageSort, selectShownTopics } from "./topics";
+
+const TITLE_MATCH = 0.78;
 
 function articleDedupeKey(article: DayArticle): string {
   const headline = article.headline.toLowerCase().slice(0, 90);
   return `${article.outletId}::${headline}`;
-}
-
-function topicKeys(topic: RankedTopic): Set<string> {
-  return keysFromText(
-    topic.title,
-    topic.kicker,
-    ...topic.articles.map((article) => article.headline),
-  );
-}
-
-function overlapCount(a: Set<string>, b: Set<string>): number {
-  let n = 0;
-  for (const key of a) if (b.has(key)) n += 1;
-  return n;
 }
 
 function asDayArticles(topic: RankedTopic): DayArticle[] {
@@ -35,7 +23,7 @@ function asDayArticles(topic: RankedTopic): DayArticle[] {
 }
 
 function finishTopic(topic: RankedTopic, articles: DayArticle[]): RankedTopic {
-  const ranked = rankTopic({
+  return rankTopic({
     id: topic.id,
     kicker: topic.kicker,
     title: topic.title,
@@ -45,12 +33,19 @@ function finishTopic(topic: RankedTopic, articles: DayArticle[]): RankedTopic {
     imageCredit: topic.imageCredit,
     articles,
   });
-  return ranked;
 }
 
-function coalesceRanked(topics: RankedTopic[]): RankedTopic[] {
+function topicText(topic: RankedTopic): string {
+  const heads = topic.articles
+    .slice(0, 4)
+    .map((article) => article.headline)
+    .join(" ");
+  return `${topic.title}. ${heads}`;
+}
+
+async function coalesceRanked(topics: RankedTopic[]): Promise<RankedTopic[]> {
   if (topics.length < 2) return topics;
-  const prints = topics.map((topic) => topicKeys(topic));
+  const vecs = await embedTexts(topics.map(topicText));
   const parent = topics.map((_, i) => i);
   const find = (i: number): number => {
     while (parent[i] !== i) {
@@ -61,7 +56,7 @@ function coalesceRanked(topics: RankedTopic[]): RankedTopic[] {
   };
   for (let i = 0; i < topics.length; i++) {
     for (let j = i + 1; j < topics.length; j++) {
-      if (!keysSuggestSameEvent(prints[i], prints[j])) continue;
+      if (cosine(vecs[i], vecs[j]) < TITLE_MATCH) continue;
       const ra = find(i);
       const rb = find(j);
       if (ra !== rb) parent[rb] = ra;
@@ -95,55 +90,57 @@ function coalesceRanked(topics: RankedTopic[]): RankedTopic[] {
 }
 
 function bestStoredMatch(
-  incoming: RankedTopic,
-  stored: RankedTopic[],
+  incomingVec: number[],
+  storedVecs: number[][],
   taken: Set<number>,
 ): number {
-  const incomingKeys = topicKeys(incoming);
-  if (!incomingKeys.size) return -1;
   let best = -1;
-  let bestN = 0;
-  stored.forEach((topic, index) => {
+  let bestS = TITLE_MATCH;
+  storedVecs.forEach((vec, index) => {
     if (taken.has(index)) return;
-    const storedKeys = topicKeys(topic);
-    if (!keysSuggestSameEvent(incomingKeys, storedKeys)) return;
-    const n = overlapCount(incomingKeys, storedKeys);
-    if (n > bestN) {
-      bestN = n;
+    const s = cosine(incomingVec, vec);
+    if (s > bestS) {
+      bestS = s;
       best = index;
     }
   });
-  return bestN > 0 ? best : -1;
+  return best;
 }
 
-export function mergePayloads(stored: DayPayload, incoming: DayPayload): DayPayload {
+export async function mergePayloads(
+  stored: DayPayload,
+  incoming: DayPayload,
+): Promise<DayPayload> {
   const topics: RankedTopic[] = stored.topics.map((topic) => ({
     ...topic,
     articles: [...topic.articles],
   }));
+  const storedVecs = await embedTexts(topics.map(topicText));
+  const incomingVecs = await embedTexts(incoming.topics.map(topicText));
   const taken = new Set<number>();
   const unmatched: RankedTopic[] = [];
 
-  for (const neu of incoming.topics) {
-    const match = bestStoredMatch(neu, topics, taken);
+  incoming.topics.forEach((neu, idx) => {
+    const match = bestStoredMatch(incomingVecs[idx], storedVecs, taken);
     if (match < 0) {
       unmatched.push(neu);
-      continue;
+      return;
     }
     taken.add(match);
     const existing = topics[match];
     const seen = new Set(existing.articles.map(articleDedupeKey));
-    const extra = asDayArticles(neu).filter((article) => !seen.has(articleDedupeKey(article)));
-    const mergedArticles = [...asDayArticles(existing), ...extra];
+    const extra = asDayArticles(neu).filter(
+      (article) => !seen.has(articleDedupeKey(article)),
+    );
     topics[match] = finishTopic(
       {
         ...existing,
         imageUrl: existing.imageUrl || neu.imageUrl,
         imageCredit: existing.imageCredit || neu.imageCredit,
       },
-      mergedArticles,
+      [...asDayArticles(existing), ...extra],
     );
-  }
+  });
 
   for (const neu of unmatched) {
     if (topics.length < MAX_TOPICS) {
@@ -161,7 +158,7 @@ export function mergePayloads(stored: DayPayload, incoming: DayPayload): DayPayl
     }
   }
 
-  const coalesced = coalesceRanked(topics);
+  const coalesced = await coalesceRanked(topics);
   const shownTopics = selectShownTopics(coalesced);
 
   const shown = shownTopics.flatMap((topic) => topic.articles);

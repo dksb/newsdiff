@@ -96,9 +96,10 @@ export async function neutralTopicCopy(input: {
     const out = await ollamaJson<TopicCopy>(
       `Write politically neutral English copy for one India news topic.
 Return JSON with:
-- title: 8 to 14 words naming the event, place, or bill
+- title: 8 to 14 words, a specific headline-like phrase (example: Opposition criticises short winter session)
 - snippet: exactly two dry factual sentences summarizing the event, not any outlet’s take
 Rules: no praise, blame, or loaded words (slam, assault, controversy, crisis, shocking).
+Never a category or tag such as Opposition, National, India, Sports, Politics, or Delimitation.
 Do not copy phrases from the notes. The snippet must not reuse any outlet headline or snippet.
 Event labels: ${labels.join("; ") || input.fallbackTitle}
 Fact hints: ${facts || input.fallbackTitle}
