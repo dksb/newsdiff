@@ -1,6 +1,7 @@
 import { rankTopic } from "../src/lib/rank";
 import type { DayArticle, DayPayload, RankedTopic } from "../src/lib/types";
 import { cosine, embedTexts } from "./ollama";
+import { pickTopicPhoto } from "./photo";
 import { MAX_TOPICS, coverageSort, selectShownTopics } from "./topics";
 
 const TITLE_MATCH = 0.78;
@@ -23,14 +24,15 @@ function asDayArticles(topic: RankedTopic): DayArticle[] {
 }
 
 function finishTopic(topic: RankedTopic, articles: DayArticle[]): RankedTopic {
+  const photo = pickTopicPhoto(articles);
   return rankTopic({
     id: topic.id,
     kicker: topic.kicker,
     title: topic.title,
     snippet: topic.snippet,
     dek: `${articles.length} outlet${articles.length === 1 ? "" : "s"} · sample scores, not AI ranked`,
-    imageUrl: topic.imageUrl,
-    imageCredit: topic.imageCredit,
+    imageUrl: photo.imageUrl,
+    imageCredit: photo.imageCredit,
     articles,
   });
 }

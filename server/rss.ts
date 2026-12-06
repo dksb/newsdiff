@@ -1,4 +1,5 @@
 import type { OutletId } from "../src/data/outlets";
+import { isUsablePhoto } from "./photo";
 
 export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
@@ -84,8 +85,8 @@ function mediaImage(block: string): string | undefined {
   if (enclosureType && !enclosureType.startsWith("image")) {
     urls[2] = "";
   }
-  const hit = urls.find((u) => /^https?:\/\//i.test(u));
-  return hit || undefined;
+  const hit = urls.find((u) => isUsablePhoto(u));
+  return hit;
 }
 
 function googleNewsUrl(block: string): string {

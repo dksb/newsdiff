@@ -3,15 +3,7 @@ import type { RankedTopic } from "../lib/types";
 
 export function TopicImage({ topic }: { topic: RankedTopic }) {
   const [failed, setFailed] = useState(false);
-  const showPhoto = Boolean(topic.imageUrl) && !failed;
-
-  if (!showPhoto) {
-    return (
-      <div className="topic-fallback" aria-hidden="true">
-        <span>{topic.kicker}</span>
-      </div>
-    );
-  }
+  if (!topic.imageUrl || failed) return null;
 
   return (
     <figure className="topic-photo">

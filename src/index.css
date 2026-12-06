@@ -229,8 +229,7 @@ a {
   font-size: 0.82rem;
 }
 
-.topic-photo,
-.topic-fallback {
+.topic-photo {
   float: left;
   width: min(10.75rem, 36%);
   max-width: 11rem;
@@ -255,26 +254,17 @@ a {
 
 .topic-photo figcaption {
   position: absolute;
-  right: 0.3rem;
-  bottom: 0.28rem;
-  padding: 0.08rem 0.32rem;
+  right: 0.22rem;
+  bottom: 0.22rem;
+  max-width: 48%;
+  padding: 0.08rem 0.25rem;
+  overflow: hidden;
   background: rgba(28, 22, 18, 0.65);
   color: var(--paper);
-  font-size: 0.58rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.topic-fallback {
-  display: grid;
-  place-items: center;
-  padding: 0.45rem;
-  border: 1px solid var(--rule);
-  color: var(--muted);
-  font-family: var(--serif);
-  font-size: 0.78rem;
-  line-height: 1.25;
-  text-align: center;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
 }
 
 .topic-toolbar {
@@ -513,8 +503,7 @@ a {
     min-height: 18.5rem;
   }
 
-  .topic-photo,
-  .topic-fallback {
+  .topic-photo {
     width: min(8.4rem, 40%);
   }
 }

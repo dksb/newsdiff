@@ -1,4 +1,5 @@
 import type { OutletId } from "../src/data/outlets";
+import { isUsablePhoto } from "./photo";
 import type { RssItem } from "./rss";
 
 const SKIP_PATH =
@@ -134,18 +135,6 @@ function dateFromEpoch(raw: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function usableImage(url: string): boolean {
-  if (!/^https?:\/\//i.test(url)) return false;
-  if (url.length < 48) return false;
-  if (/\.svg(\?|$)/i.test(url)) return false;
-  if (/1x1|spacer|pixel|logo|sprite|placeholder/i.test(url)) return false;
-  if (/[?&]url&?$/.test(url)) return false;
-  return (
-    /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url) ||
-    /cdn|img|image|media|static|asset|thumbnail/i.test(url)
-  );
-}
-
 function cardImage(inner: string, base: string): string | undefined {
   const attrs = [
     ...inner.matchAll(
@@ -154,14 +143,14 @@ function cardImage(inner: string, base: string): string | undefined {
   ];
   for (const m of attrs) {
     const url = absUrl(m[1], base);
-    if (usableImage(url)) return url;
+    if (isUsablePhoto(url)) return url;
   }
   const bg = inner.match(
     /background-image:\s*url\((['"]?)([^"')]+)\1\)/i,
   );
   if (bg) {
     const url = absUrl(bg[2], base);
-    if (usableImage(url)) return url;
+    if (isUsablePhoto(url)) return url;
   }
   return undefined;
 }

@@ -30,6 +30,7 @@ import {
   type RssItem,
 } from "./rss";
 import { readStoredDay, writeStoredDay } from "./store";
+import { isUsablePhoto, pickTopicPhoto } from "./photo";
 import { MAX_TOPICS, MIN_OUTLETS, selectShownTopics } from "./topics";
 
 function isTodayIst(d: Date | null, todayIso: string): boolean {
@@ -83,7 +84,11 @@ function mergeItem(prev: RssItem | undefined, next: RssItem): RssItem {
     title,
     url: preferPublisher(a, b),
     snippet: a.snippet.length >= 40 ? a.snippet : b.snippet || a.snippet,
-    imageUrl: a.imageUrl || b.imageUrl,
+    imageUrl: isUsablePhoto(a.imageUrl)
+      ? a.imageUrl
+      : isUsablePhoto(b.imageUrl)
+        ? b.imageUrl
+        : undefined,
     published: a.published || b.published,
   };
 }
@@ -255,29 +260,20 @@ function toArticle(item: RssItem): DayArticle {
     url: item.url,
     articleOffset: articleOffset(headline, feedSnippet(item)),
     publishedAt: item.published?.toISOString(),
-    imageUrl: item.imageUrl,
+    imageUrl: isUsablePhoto(item.imageUrl) ? item.imageUrl : undefined,
   };
 }
 
-async function topicImage(
+function topicImage(
   articles: DayArticle[],
-  _ogBudget: { left: number },
-): Promise<{ imageUrl?: string; imageCredit?: string }> {
-  const withImg = articles.find((a) => a.imageUrl);
-  if (withImg?.imageUrl) {
-    return {
-      imageUrl: withImg.imageUrl,
-      imageCredit: OUTLETS[withImg.outletId].name,
-    };
-  }
-  return {};
+): { imageUrl?: string; imageCredit?: string } {
+  return pickTopicPhoto(articles);
 }
 
 async function clusterToTopic(
   cluster: Cluster,
   title: string,
   index: number,
-  ogBudget: { left: number },
 ): Promise<DayTopic> {
   const unique = onePerOutlet(cluster);
   const articles = unique.map(toArticle);
@@ -293,7 +289,7 @@ async function clusterToTopic(
   ) {
     copy.title = title;
   }
-  const image = await topicImage(articles, ogBudget);
+  const image = topicImage(articles);
   const dek = `${articles.length} outlet${articles.length === 1 ? "" : "s"} · sample scores, not AI ranked`;
   return {
     id: clusterId(copy.title, index),
@@ -342,10 +338,9 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
         a.title.localeCompare(b.title),
     )
     .slice(0, MAX_TOPICS);
-  const ogBudget = { left: 8 };
   const topicsRaw: DayTopic[] = [];
   for (const [i, cluster] of picked.entries()) {
-    topicsRaw.push(await clusterToTopic(cluster.items, cluster.title, i, ogBudget));
+    topicsRaw.push(await clusterToTopic(cluster.items, cluster.title, i));
   }
   const ranked = selectShownTopics(
     topicsRaw.map(rankTopic).filter((t) => t.articles.length > 0),
