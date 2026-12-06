@@ -1,7 +1,16 @@
 import type { OutletId } from "../src/data/outlets";
 
-const UA =
+export const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+
+export function isGoogleNewsUrl(url: string): boolean {
+  return /news\.google\.com/i.test(url);
+}
+
+export function isBlockedError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /HTTP (401|403|429|451)\b/.test(msg);
+}
 
 export type RssItem = {
   outletId: OutletId;
@@ -105,7 +114,8 @@ export function parseRss(xml: string, outletId: OutletId): RssItem[] {
   const blocks = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
   for (const block of blocks) {
     const title = tagText(block, "title");
-    const snippet = tagText(block, "description") || tagText(block, "content:encoded");
+    const rawSnippet =
+      tagText(block, "description") || tagText(block, "content:encoded");
     const googleUrl = googleNewsUrl(block);
     const url = firstHttp([
       googleUrl,
@@ -113,6 +123,9 @@ export function parseRss(xml: string, outletId: OutletId): RssItem[] {
       tagText(block, "guid"),
       attr(block, "link", "href"),
     ]);
+    const snippet = /google news|full coverage|view full coverage/i.test(rawSnippet)
+      ? ""
+      : rawSnippet;
     const published = parseDate(
       tagText(block, "pubDate") ||
         tagText(block, "dc:date") ||

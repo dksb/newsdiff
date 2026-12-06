@@ -2,7 +2,13 @@ import { OUTLET_LIST, OUTLETS, type OutletId } from "../src/data/outlets";
 import { istDisplayDate, istStamp, istTodayIso, toIstDateIso } from "../src/lib/ist";
 import { articleOffset } from "../src/lib/offset";
 import { rankTopic } from "../src/lib/rank";
-import type { DayArticle, DayPayload, DayTopic, SkippedOutlet } from "../src/lib/types";
+import type {
+  DayArticle,
+  DayPayload,
+  DayTopic,
+  RankedTopic,
+  SkippedOutlet,
+} from "../src/lib/types";
 import {
   cleanTitle,
   clusterId,
@@ -12,10 +18,17 @@ import {
   type Cluster,
 } from "./cluster";
 import { neutralTopicCopy, summaryFromHeadlines } from "./rewrite";
-import { fillArticleLeads } from "./lead";
+import { fillArticleLeads, hasUsableSnippet, listingLead } from "./lead";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
-import { fetchText, looksLikeRss, parseRss, type RssItem } from "./rss";
+import {
+  fetchText,
+  isBlockedError,
+  isGoogleNewsUrl,
+  looksLikeRss,
+  parseRss,
+  type RssItem,
+} from "./rss";
 import { readStoredDay, writeStoredDay } from "./store";
 import { MAX_TOPICS, MIN_OUTLETS, selectShownTopics } from "./topics";
 
@@ -53,6 +66,12 @@ function itemKey(item: RssItem): string {
   return `${item.outletId}::${item.url.split("?")[0]}`;
 }
 
+function preferPublisher(a: RssItem, b: RssItem): string {
+  if (isGoogleNewsUrl(a.url) && !isGoogleNewsUrl(b.url)) return b.url;
+  if (!isGoogleNewsUrl(a.url) && isGoogleNewsUrl(b.url)) return a.url;
+  return a.url;
+}
+
 function mergeItem(prev: RssItem | undefined, next: RssItem): RssItem {
   if (!prev) return polishItem(next);
   const a = polishItem(prev);
@@ -62,10 +81,28 @@ function mergeItem(prev: RssItem | undefined, next: RssItem): RssItem {
   return {
     ...a,
     title,
+    url: preferPublisher(a, b),
     snippet: a.snippet.length >= 40 ? a.snippet : b.snippet || a.snippet,
     imageUrl: a.imageUrl || b.imageUrl,
     published: a.published || b.published,
   };
+}
+
+function itemRank(item: RssItem): [number, number, number] {
+  return [
+    isGoogleNewsUrl(item.url) ? 0 : 1,
+    item.snippet.trim().length >= 40 ? 1 : 0,
+    item.title.length,
+  ];
+}
+
+function betterItem(a: RssItem, b: RssItem): boolean {
+  const ra = itemRank(a);
+  const rb = itemRank(b);
+  for (let i = 0; i < ra.length; i++) {
+    if (rb[i] !== ra[i]) return rb[i] > ra[i];
+  }
+  return false;
 }
 
 async function fetchOutlet(
@@ -99,7 +136,11 @@ async function fetchOutlet(
         else htmlUndated.push(item);
       }
     } catch (err) {
-      lastError = err instanceof Error ? err.message : "listing fetch failed";
+      lastError = isBlockedError(err)
+        ? `listing blocked (${err instanceof Error ? err.message : "HTTP"})`
+        : err instanceof Error
+          ? err.message
+          : "listing fetch failed";
     }
   }
 
@@ -124,7 +165,11 @@ async function fetchOutlet(
         );
         parsed.forEach(add);
       } catch (err) {
-        lastError = err instanceof Error ? err.message : "rss fetch failed";
+        lastError = isBlockedError(err)
+          ? `rss blocked (${err instanceof Error ? err.message : "HTTP"})`
+          : err instanceof Error
+            ? err.message
+            : "rss fetch failed";
       }
     }
   }
@@ -154,7 +199,7 @@ function onePerOutlet(cluster: Cluster): RssItem[] {
   const byOutlet = new Map<OutletId, RssItem>();
   for (const item of cluster) {
     const existing = byOutlet.get(item.outletId);
-    if (!existing || item.title.length > existing.title.length) {
+    if (!existing || betterItem(existing, item)) {
       byOutlet.set(item.outletId, item);
     }
   }
@@ -162,12 +207,15 @@ function onePerOutlet(cluster: Cluster): RssItem[] {
 }
 
 function feedSnippet(item: RssItem): string {
+  const lead = listingLead(item.snippet, cleanTitle(item.title));
+  if (lead) return lead;
   let snippet = item.snippet.replace(/\s+/g, " ").trim();
   snippet = snippet.replace(/<[^>]*>/g, " ").replace(/<[^>]*$/g, " ");
   snippet = snippet.replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
   const cut = snippet.search(/[<&]/);
   if (cut >= 0) snippet = snippet.slice(0, cut).trim();
   snippet = cleanTitle(snippet);
+  if (snippet.toLowerCase() === cleanTitle(item.title).toLowerCase()) return "";
   return snippet.slice(0, 280);
 }
 
@@ -275,8 +323,9 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
     topicsRaw.map(rankTopic).filter((t) => t.articles.length > 0),
   );
   await fillArticleLeads(ranked.flatMap((topic) => topic.articles));
+  const shown = pruneBlockedOutlets(ranked, skippedOutlets);
 
-  const used = new Set(ranked.flatMap((t) => t.articles.map((a) => a.outletId)));
+  const used = new Set(shown.flatMap((t) => t.articles.map((a) => a.outletId)));
 
   return {
     isoDate,
@@ -287,7 +336,7 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
       "Every news source has a perspective. See how the same story is told across the spectrum, so you can think for yourself, not through someone else's lens.",
     fetchedAt: `${istStamp(now)} IST`,
     skippedOutlets,
-    topics: ranked,
+    topics: shown,
     articleCount: allItems.length,
     outletCount: used.size,
     clusterModel: grouped.model,
@@ -304,6 +353,69 @@ export async function refreshDay(now = new Date()): Promise<DayPayload> {
   const stored = readStoredDay(incoming.isoDate);
   if (!stored) return incoming;
   return await mergePayloads(stored, incoming);
+}
+
+function pruneBlockedOutlets(
+  topics: RankedTopic[],
+  skipped: SkippedOutlet[],
+): RankedTopic[] {
+  const byOutlet = new Map<OutletId, { empty: number; total: number }>();
+  for (const topic of topics) {
+    for (const article of topic.articles) {
+      const row = byOutlet.get(article.outletId) ?? { empty: 0, total: 0 };
+      row.total += 1;
+      if (!hasUsableSnippet(article.snippet, article.headline)) row.empty += 1;
+      byOutlet.set(article.outletId, row);
+    }
+  }
+  const blocked = new Set<OutletId>();
+  for (const [id, row] of byOutlet) {
+    if (row.total > 0 && row.empty === row.total) {
+      blocked.add(id);
+      if (!skipped.some((skip) => skip.id === id)) {
+        skipped.push({
+          id,
+          name: OUTLETS[id].name,
+          reason: "blocked listings, first paragraph, and RSS",
+        });
+      }
+      console.info(
+        `[newsdiff] drop outlet ${OUTLETS[id].name}: empty cards after snippet fallbacks`,
+      );
+    }
+  }
+  if (!blocked.size) return topics;
+  return selectShownTopics(
+    topics
+      .map((topic) => {
+        const articles = topic.articles.filter(
+          (article) => !blocked.has(article.outletId),
+        );
+        return {
+          ...topic,
+          dek: `${articles.length} outlet${articles.length === 1 ? "" : "s"} · sample scores, not AI ranked`,
+          articles,
+        };
+      })
+      .filter((topic) => topic.articles.length > 0),
+  );
+}
+
+export async function refreshArticleLeads(day: DayPayload): Promise<DayPayload> {
+  const skipped = [...day.skippedOutlets];
+  await fillArticleLeads(day.topics.flatMap((topic) => topic.articles));
+  const topics = pruneBlockedOutlets(day.topics, skipped);
+  const used = new Set(topics.flatMap((topic) => topic.articles.map((a) => a.outletId)));
+  const next = {
+    ...day,
+    skippedOutlets: skipped,
+    topics,
+    outletCount: used.size,
+    fetchedAt: `${istStamp()} IST`,
+    refreshedAt: `${istStamp()} IST`,
+  };
+  writeStoredDay(next);
+  return next;
 }
 
 /** Rewrite topic blurbs from stored headlines without re-fetching. */

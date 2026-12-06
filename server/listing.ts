@@ -217,7 +217,10 @@ function parseAnchors(html: string, pageUrl: string): Card[] {
       title.length >= 22 ? title : fromSlug.length >= 22 ? fromSlug : "";
     if (!resolved) continue;
     const p = inner.match(/<p[^>]*>([\s\S]*?)<\/p>/i);
-    let snippet = p ? stripTags(p[1]).slice(0, 280) : "";
+    const dek = inner.match(
+      /<(?:p|div|span)[^>]*(?:dek|summary|excerpt|standfirst|sub-?head|description)[^>]*>([\s\S]*?)<\/(?:p|div|span)>/i,
+    );
+    let snippet = stripTags((dek?.[1] ?? p?.[1] ?? "")).slice(0, 280);
     if (snippet.toLowerCase() === resolved.toLowerCase()) snippet = "";
     const imageUrl = cardImage(inner + attrs, pageUrl);
     const published =
@@ -256,6 +259,10 @@ function parseJsonStories(html: string, pageUrl: string): Card[] {
     const snippetRaw =
       window.match(/"subheadline"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
       window.match(/"summary"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
+      window.match(/"description"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
+      window.match(/"excerpt"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
+      window.match(/"subtitle"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
+      window.match(/"dek"\s*:\s*"((?:\\.|[^"\\])*)"/)?.[1] ??
       "";
     const snippet = snippetRaw
       ? unescapeJson(snippetRaw).replace(/\s+/g, " ").trim().slice(0, 280)

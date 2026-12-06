@@ -1,9 +1,10 @@
 import type { DayArticle } from "../src/lib/types";
+import { resolveGoogleNewsUrls } from "./gnews";
 import { isChallengePage } from "./listing";
-import { fetchText } from "./rss";
+import { fetchText, isGoogleNewsUrl } from "./rss";
 
 const SKIP_LEAD =
-  /subscribe|newsletter|advertisement|cookie|consent|sign in|log in|related (news|stories)|also read|share this|follow us|download (the )?app|advertorial|bookmark stories|outdated browser|click here to follow|stay updated with the latest/i;
+  /subscribe|newsletter|advertisement|cookie|consent|sign in|log in|related (news|stories)|also read|share this|follow us|download (the )?app|advertorial|bookmark stories|outdated browser|click here to follow|stay updated with|preferred source|google discover|google news/i;
 
 function decode(text: string): string {
   return text
@@ -63,41 +64,55 @@ function looksLikeLead(text: string, headline: string): boolean {
   return /[a-z]/i.test(t);
 }
 
-export function extractLead(html: string, headline: string): string {
-  if (!html || html.length < 800) return "";
-  const cleaned = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ");
-  const scope =
-    cleaned.match(/<article\b[\s\S]{200,180000}<\/article>/i)?.[0] ??
-    cleaned.match(
-      /<(?:div|section)[^>]*(?:article-body|story-content|article__content|story__content|td-post-content|articleBody)[^>]*>[\s\S]{200,180000}<\/(?:div|section)>/i,
-    )?.[0] ??
-    cleaned;
-  const paragraphs = [...scope.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].map(
-    (m) => stripTags(m[1]),
-  );
-  for (const p of paragraphs) {
-    if (!looksLikeLead(p, headline)) continue;
-    return clipLead(p);
+function metaContent(html: string, names: string[]): string[] {
+  const out: string[] = [];
+  for (const name of names) {
+    const re1 = new RegExp(
+      `<meta[^>]+(?:name|property)=["']${name}["'][^>]+content=["']([^"']+)["']`,
+      "i",
+    );
+    const re2 = new RegExp(
+      `<meta[^>]+content=["']([^"']+)["'][^>]+(?:name|property)=["']${name}["']`,
+      "i",
+    );
+    const hit = html.match(re1)?.[1] ?? html.match(re2)?.[1];
+    if (hit) out.push(decode(hit));
+  }
+  return out;
+}
+
+/** og:description / twitter:description / meta description only — no article body. */
+export function extractMetaDescription(html: string, headline: string): string {
+  if (!html) return "";
+  const head = html.slice(0, 80_000);
+  for (const raw of metaContent(head, [
+    "og:description",
+    "twitter:description",
+    "description",
+  ])) {
+    const lead = listingLead(raw, headline);
+    if (lead) return lead;
   }
   return "";
 }
 
 export function listingLead(snippet: string, headline: string): string {
-  const t = snippet.replace(/\s+/g, " ").trim();
+  const t = stripTags(snippet).replace(/\s+/g, " ").trim();
   if (!looksLikeLead(t, headline)) return "";
   return clipLead(t);
 }
 
-async function leadFromArticle(url: string, headline: string): Promise<string> {
+export function hasUsableSnippet(snippet: string, headline: string): boolean {
+  return listingLead(snippet, headline).length >= 60 || snippet.trim().length >= 70;
+}
+
+async function metaFromArticle(url: string, headline: string): Promise<string> {
   if (!url.startsWith("https://")) return "";
-  if (/news\.google\.com/i.test(url)) return "";
+  if (isGoogleNewsUrl(url)) return "";
   try {
     const html = await fetchText(url, 7000);
     if (isChallengePage(html)) return "";
-    return extractLead(html, headline);
+    return extractMetaDescription(html, headline);
   } catch {
     return "";
   }
@@ -127,9 +142,22 @@ export async function fillArticleLeads(
   for (const article of articles) {
     article.snippet = listingLead(article.snippet, article.headline);
   }
+
+  const gnews = articles.filter((article) => isGoogleNewsUrl(article.url));
+  if (gnews.length) {
+    const resolved = await resolveGoogleNewsUrls(gnews.map((article) => article.url));
+    for (const article of gnews) {
+      const dest = resolved.get(article.url);
+      if (dest) article.url = dest;
+    }
+    console.info(
+      `[newsdiff] google-news resolved ${resolved.size} of ${gnews.length} publisher URLs`,
+    );
+  }
+
   await mapPool(articles, 4, async (article) => {
     if (article.snippet.length >= 60) return;
-    const lead = await leadFromArticle(article.url, article.headline);
+    const lead = await metaFromArticle(article.url, article.headline);
     if (lead) article.snippet = lead;
   });
   return articles;
