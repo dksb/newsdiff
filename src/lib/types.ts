@@ -2,9 +2,9 @@ import type { Outlet, OutletId } from "../data/outlets";
 
 export type DayArticle = {
   outletId: OutletId;
-  /** Original outlet headline; used for the outbound link, not as topic copy. */
+  /** Original outlet headline, shown on the card and used for the outbound link. */
   headline: string;
-  /** Outlet feed snippet, cleaned. Shown on the card. */
+  /** Outlet opening paragraph (or a few sentences of it). Shown under the headline. */
   snippet: string;
   url: string;
   /** Tiny left/right nudge added to the outlet prior. Not model output. */

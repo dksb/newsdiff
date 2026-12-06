@@ -23,7 +23,11 @@ export function ArticleCard({
           {article.score}
         </p>
       </header>
-      {article.snippet ? <p className="snippet">{article.snippet}</p> : null}
+      <h3 className="headline">{article.headline}</h3>
+      {article.snippet &&
+      article.snippet.toLowerCase() !== article.headline.toLowerCase() ? (
+        <p className="snippet">{article.snippet}</p>
+      ) : null}
       <a
         className="read"
         href={article.url}

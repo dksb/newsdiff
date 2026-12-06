@@ -393,11 +393,11 @@ a {
 
 .card {
   position: relative;
-  flex: 0 0 min(78vw, 300px);
+  flex: 0 0 min(86vw, 340px);
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
-  min-height: 16.5rem;
+  min-height: 20rem;
   padding: 1rem 1rem 0.95rem;
   overflow: hidden;
   background: var(--card);
@@ -435,12 +435,20 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.headline {
+  margin: 0 0 0.55rem;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.28;
+}
+
 .snippet {
   flex: 1;
   margin: 0 0 1rem;
   color: var(--ink-soft);
   font-family: var(--serif);
-  font-size: 1rem;
+  font-size: 0.92rem;
   line-height: 1.45;
 }
 
@@ -485,7 +493,7 @@ a {
   }
 
   .card {
-    flex-basis: 300px;
+    flex-basis: 340px;
   }
 }
 
@@ -499,7 +507,7 @@ a {
   }
 
   .card {
-    min-height: 15.5rem;
+    min-height: 18.5rem;
   }
 
   .topic-photo,

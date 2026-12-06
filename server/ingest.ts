@@ -12,6 +12,7 @@ import {
   type Cluster,
 } from "./cluster";
 import { factHints, neutralTopicCopy } from "./rewrite";
+import { fillArticleLeads } from "./lead";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
 import { fetchText, looksLikeRss, parseRss, type RssItem } from "./rss";
@@ -28,7 +29,7 @@ function dedupeKey(item: RssItem): string {
 }
 
 function usableItem(item: RssItem, todayIso: string, allowUndated: boolean): boolean {
-  if (isJunkTitle(item.title)) return false;
+  if (isJunkTitle(item.title, item.url)) return false;
   if (item.published) return isTodayIst(item.published, todayIso);
   return allowUndated;
 }
@@ -174,7 +175,6 @@ function toArticle(item: RssItem): DayArticle {
   const headline = cleanTitle(item.title);
   let snippet = feedSnippet(item);
   if (snippet.toLowerCase() === headline.toLowerCase()) snippet = "";
-  if (snippet.length < 40) snippet = headline;
   return {
     outletId: item.outletId,
     headline,
@@ -273,6 +273,7 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
   const ranked = selectShownTopics(
     topicsRaw.map(rankTopic).filter((t) => t.articles.length > 0),
   );
+  await fillArticleLeads(ranked.flatMap((topic) => topic.articles));
 
   const used = new Set(ranked.flatMap((t) => t.articles.map((a) => a.outletId)));
 
@@ -281,7 +282,7 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
     displayDate,
     timezone: "IST",
     label: "Today",
-    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Topics are ordered by how many outlets cover them, then by article count. Each topic has a dry title and blurb; cards keep that outlet’s own snippet. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
+    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Topics are ordered by how many outlets cover them, then by article count. Each card shows that outlet’s headline and opening paragraph. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
     fetchedAt: `${istStamp(now)} IST`,
     skippedOutlets,
     topics: ranked,

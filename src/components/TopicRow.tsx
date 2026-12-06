@@ -59,7 +59,7 @@ export function TopicRow({
 
   function scroll(direction: number) {
     scroller.current?.scrollBy({
-      left: direction * 304,
+              left: direction * 344,
       behavior: "smooth",
     });
   }

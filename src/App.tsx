@@ -62,7 +62,7 @@ export default function App() {
             isoDate: "",
             displayDate: "Loading IST day",
             standfirst:
-              "Fetching today’s English India coverage and clustering locally. Topic titles are rewritten to stay dry; cards keep outlet snippets. Ordered by sample scores, not AI ranked.",
+              "Fetching today’s English India coverage and clustering locally. Topic titles stay dry; cards show each outlet’s headline and opening paragraph. Ordered by sample scores, not AI ranked.",
             fetchedAt: "",
           }}
           topics={[]}

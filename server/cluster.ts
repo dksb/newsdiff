@@ -155,12 +155,37 @@ export function cleanTitle(title: string): string {
   return title.replace(SOURCE_SUFFIX, "").replace(/\s+\|\s+.*$/, "").trim();
 }
 
-export function isJunkTitle(title: string): boolean {
+export function isDigestArticle(title: string, url = ""): boolean {
+  const t = cleanTitle(title);
+  const path = url.toLowerCase();
+  if (
+    /\/(morning-digest|evening-digest|afternoon-digest|news-digest|daily-digest|news-wrap|newswrap|round-up|roundup|live-blog)\b/.test(
+      path,
+    )
+  ) {
+    return true;
+  }
+  if (/\b(morning|evening|afternoon|midday)\s+digest\b/i.test(t)) return true;
+  if (/\bdigest:\b/i.test(t)) return true;
+  if (/\bnews\s*wraps?\b/i.test(t)) return true;
+  if (/\bnewswrap\b/i.test(t)) return true;
+  if (/\b(news|stories|headlines)\s+round[- ]?up\b/i.test(t)) return true;
+  if (/\bround[- ]?up\s+of\b/i.test(t)) return true;
+  if (/\bwhat you (missed|need to know)\b/i.test(t)) return true;
+  if (/\btoday'?s?\s+(top\s+)?(news|headlines|stories)\b/i.test(t)) return true;
+  if (/\b(10|12|15)\s+(news|stories|headlines)\b/i.test(t)) return true;
+  if (/\blive\s+blog\b/i.test(t)) return true;
+  if (/\bwrap\s+of\s+the\s+(day|week)\b/i.test(t)) return true;
+  return false;
+}
+
+export function isJunkTitle(title: string, url = ""): boolean {
   const t = cleanTitle(title);
   if (t.length < 22) return true;
   if (JUNK_TITLE.test(t)) return true;
   if (/\bsitemap\b/i.test(t)) return true;
   if (/[\u0900-\u097F]/.test(t)) return true;
+  if (isDigestArticle(title, url)) return true;
   return false;
 }
 
