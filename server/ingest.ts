@@ -17,7 +17,7 @@ import {
   isJunkTitle,
   type Cluster,
 } from "./cluster";
-import { neutralTopicCopy, summaryFromHeadlines } from "./rewrite";
+import { majorityHeadline, neutralTopicCopy, summaryFromHeadlines } from "./rewrite";
 import { fillArticleLeads, hasUsableSnippet, listingLead } from "./lead";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
@@ -450,12 +450,18 @@ export async function refreshArticleLeads(day: DayPayload): Promise<DayPayload> 
   return next;
 }
 
-/** Rewrite topic blurbs from stored headlines without re-fetching. */
+/** Rewrite topic titles and blurbs from stored headlines without re-fetching. */
 export async function refreshTopicSnippets(day: DayPayload): Promise<DayPayload> {
-  const topics = day.topics.map((topic) => ({
-    ...topic,
-    snippet: summaryFromHeadlines(topic.articles.map((article) => article.headline)),
-  }));
+  const topics = day.topics.map((topic) => {
+    const headlines = topic.articles.map((article) => article.headline);
+    const title = majorityHeadline(headlines);
+    return {
+      ...topic,
+      title,
+      kicker: clusterKicker(title),
+      snippet: summaryFromHeadlines(headlines),
+    };
+  });
   const next = { ...day, topics };
   writeStoredDay(next);
   return next;

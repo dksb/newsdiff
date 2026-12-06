@@ -74,6 +74,7 @@ export function TopicRow({
         <div className="topic-lede">
           <h2 id={`${topic.id}-title`}>
             <span className="topic-num">{String(index + 1).padStart(2, "0")}</span>
+            {" "}
             {topic.title}
           </h2>
           <div className="topic-copy">

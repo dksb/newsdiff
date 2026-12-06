@@ -63,8 +63,140 @@ export function factHints(text: string, limit = 10): string[] {
   return hints;
 }
 
+const DANGLING = new Set(
+  "over against to of the a an and or for with from as by at in on into onto upon than via amid among including about after before despite during without within such while says said".split(
+    " ",
+  ),
+);
+
 function tidy(text: string, max: number): string {
-  return text.replace(/\s+/g, " ").trim().slice(0, max);
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const sliced = t.slice(0, max);
+  const cut = sliced.lastIndexOf(" ");
+  return (cut >= 40 ? sliced.slice(0, cut) : sliced).trim();
+}
+
+export function stripTitleGarbage(text: string): string {
+  return text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(?:0?\d{1,2})(?=[A-Z])/, "")
+    .replace(/^(?:0?\d{1,2})[.)]\s+/, "")
+    .replace(/^0?\d{1,2}\s+/, "")
+    .replace(
+      /\s+(?:scroll staff|staff reporter|our correspondent|special correspondent)\s*$/i,
+      "",
+    )
+    .trim();
+}
+
+function wordKey(word: string): string {
+  return word.toLowerCase().replace(/[^a-z]/g, "");
+}
+
+function lastTokenLooksCut(word: string): boolean {
+  const letters = word.replace(/[^A-Za-z]/g, "");
+  if (!letters) return false;
+  if (letters.length >= 3) return false;
+  if (/^(US|UK|UN|EU|PM|CM|MP|AI|UP|IT)$/i.test(letters)) return false;
+  if (DANGLING.has(letters.toLowerCase())) return false;
+  return true;
+}
+
+export function isCompletePhrase(text: string): boolean {
+  const t = stripTitleGarbage(text).replace(/[.?!]+$/g, "").trim();
+  if (!t) return false;
+  const words = t.split(" ").filter(Boolean);
+  if (words.length < 5) return false;
+  const last = words[words.length - 1];
+  if (DANGLING.has(wordKey(last))) return false;
+  if (lastTokenLooksCut(last)) return false;
+  if (/[,:;–—]$/.test(t)) return false;
+  return true;
+}
+
+function popDangling(words: string[]): string[] {
+  const next = [...words];
+  while (next.length >= 5) {
+    const last = next[next.length - 1];
+    if (
+      DANGLING.has(wordKey(last)) ||
+      lastTokenLooksCut(last) ||
+      /[,:;]$/.test(last)
+    ) {
+      next.pop();
+      continue;
+    }
+    break;
+  }
+  return next;
+}
+
+function shortenToComplete(text: string, maxWords: number): string {
+  let t = text;
+  const sentence = t.match(/^(.{24,110}?[.!?])(?:\s|$)/);
+  if (sentence && isCompletePhrase(sentence[1])) {
+    return sentence[1].replace(/[.?!]+$/g, "").trim();
+  }
+  if (t.split(" ").length > maxWords || t.length > 110) {
+    const clause = t.split(/[:;–—]/)[0]?.trim() ?? t;
+    if (clause.split(" ").filter(Boolean).length >= 6) t = clause;
+  }
+  let words = t.split(" ").filter(Boolean);
+  if (words.length > maxWords) words = words.slice(0, maxWords);
+  while (words.join(" ").length > 110 && words.length > 6) words.pop();
+  return popDangling(words).join(" ");
+}
+
+/** Shorten to a complete brief headline. Never cut mid-word or on a dangling preposition. */
+export function completeHeadline(
+  raw: string,
+  fallbacks: string[] = [],
+  maxWords = 16,
+): string {
+  const cleanedRaw = stripTitleGarbage(raw).replace(/^["“]|["”]$/g, "").trim();
+  const pool = [
+    cleanedRaw,
+    ...fallbacks.map((text) =>
+      stripTitleGarbage(text).replace(/^["“]|["”]$/g, "").trim(),
+    ),
+  ].filter((text) => text.length >= 12);
+
+  const fromRaw = shortenToComplete(cleanedRaw, maxWords);
+  if (isCompletePhrase(fromRaw)) return fromRaw;
+
+  const complete = pool
+    .map((text) =>
+      isCompletePhrase(text) && text.split(" ").length <= maxWords && text.length <= 110
+        ? text
+        : shortenToComplete(text, maxWords),
+    )
+    .filter(isCompletePhrase);
+  if (complete.length) {
+    const keys = new Set(
+      cleanedRaw
+        .toLowerCase()
+        .split(/\s+/)
+        .map(wordKey)
+        .filter((w) => w.length >= 4),
+    );
+    complete.sort((a, b) => {
+      const sa = a
+        .toLowerCase()
+        .split(/\s+/)
+        .map(wordKey)
+        .filter((w) => keys.has(w)).length;
+      const sb = b
+        .toLowerCase()
+        .split(/\s+/)
+        .map(wordKey)
+        .filter((w) => keys.has(w)).length;
+      return sb - sa || a.length - b.length;
+    });
+    return complete[0];
+  }
+  return fromRaw || pool[0] || "Topic";
 }
 
 function partScore(part: string, headlines: string[]): number {
@@ -78,32 +210,26 @@ function partScore(part: string, headlines: string[]): number {
 }
 
 function clipHeadlinePhrase(raw: string, fallback: string, headlines: string[] = []): string {
-  let title = tidy(raw, 160);
+  const pool = [raw, fallback, ...headlines].map((text) => stripTitleGarbage(text));
+  let title = pool[0] ?? "";
   title = title.replace(/^["“]|["”]$/g, "");
   let words = title.split(" ").filter(Boolean);
-  if (words.length > 14 && /[:–—]/.test(title)) {
+  if (words.length > 16 && /[:–—]/.test(title)) {
     const parts = title
       .split(/[:–—]/)
       .map((part) => part.trim())
       .filter((part) => part.split(" ").filter(Boolean).length >= 4);
     const ranked = parts
-      .map((part) => ({ part, score: partScore(part, headlines.length ? headlines : [title]) }))
+      .map((part) => ({
+        part,
+        score: partScore(part, headlines.length ? headlines : [title]),
+      }))
       .sort((a, b) => b.score - a.score || a.part.length - b.part.length);
-    if (ranked[0]?.score) {
+    if (ranked[0]?.score && isCompletePhrase(ranked[0].part)) {
       title = ranked[0].part;
-      words = title.split(" ").filter(Boolean);
     }
   }
-  if (words.length > 14) words = words.slice(0, 14);
-  const dangling = new Set("in as of for to be the a and or by at on".split(" "));
-  while (words.length >= 5 && dangling.has(words[words.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) {
-    words.pop();
-  }
-  if (words.length < 5) {
-    const fb = tidy(fallback, 160).split(" ").filter(Boolean);
-    return (fb.length > 14 ? fb.slice(0, 14) : fb).join(" ").slice(0, 110);
-  }
-  return words.join(" ").slice(0, 110);
+  return completeHeadline(title, pool);
 }
 
 function distinctiveTokens(text: string): string[] {
@@ -192,7 +318,9 @@ export function copyAgreesWithHeadlines(
 
 /** Lexical centroid: the headline that shares the most tokens with the rest. */
 export function majorityHeadline(headlines: string[]): string {
-  const cleaned = headlines.map((h) => tidy(h, 180)).filter(Boolean);
+  const cleaned = headlines
+    .map((h) => stripTitleGarbage(h))
+    .filter((h) => h.length >= 22);
   if (!cleaned.length) return "Topic";
   if (cleaned.length === 1) return clipHeadlinePhrase(cleaned[0], cleaned[0], cleaned);
   let best = cleaned[0];
@@ -205,6 +333,8 @@ export function majorityHeadline(headlines: string[]): string {
       const df = tokenDf(tok, cleaned);
       if (df >= 2) score += df;
     }
+    if (!isCompletePhrase(candidate)) score -= 40;
+    if (candidate.split(" ").length > 18) score -= 6;
     if (score > bestScore) {
       bestScore = score;
       best = candidate;
@@ -268,7 +398,10 @@ export function summaryFromHeadlines(headlines: string[]): string {
   const ranked = [...cleaned].sort(
     (a, b) => overlapScore(b, cleaned) - overlapScore(a, cleaned),
   );
-  const first = punctuate(majorityHeadline(cleaned));
+  const first = (() => {
+    const t = majorityHeadline(cleaned).replace(/[.?!]+$/g, "").trim();
+    return t ? `${t}.` : "";
+  })();
   const parts: string[] = [first];
   const names = majorityNames(cleaned);
   if (names.length >= 2) {
