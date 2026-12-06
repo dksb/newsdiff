@@ -10,12 +10,16 @@
  * | ThePrint        |     4 |
  * | The Wire        |    12 |
  * | Newslaundry     |    14 |
+ * | Al Jazeera      |    16 |
  * | Scroll          |    18 |
  * | The Quint       |    21 |
+ * | Bar and Bench   |    23 |
  * | News Minute     |    25 |
+ * | LiveLaw         |    26 |
  * | The Hindu       |    28 |
  * | The Telegraph   |    31 |
  * | Outlook         |    34 |
+ * | BBC India       |    36 |
  * | Indian Express  |    38 |
  * | The Federal     |    40 |
  * | Deccan Herald   |    43 |
@@ -24,6 +28,7 @@
  * | Mint            |    49 |
  * | ANI             |    51 |
  * | Moneycontrol    |    52 |
+ * | The Ken         |    53 |
  * | Times of India  |    54 |
  * | Economic Times  |    56 |
  * | The Tribune     |    57 |
@@ -43,12 +48,16 @@ export const OUTLET_IDS = [
   "theprint",
   "wire",
   "newslaundry",
+  "aljazeera",
   "scroll",
   "quint",
+  "barandbench",
   "newsminute",
+  "livelaw",
   "hindu",
   "telegraph",
   "outlook",
+  "bbc",
   "indianexpress",
   "federal",
   "deccanherald",
@@ -57,6 +66,7 @@ export const OUTLET_IDS = [
   "mint",
   "ani",
   "moneycontrol",
+  "theken",
   "toi",
   "economictimes",
   "tribune",
@@ -131,6 +141,16 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:newslaundry.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
+  aljazeera: {
+    id: "aljazeera",
+    name: "Al Jazeera",
+    prior: 16,
+    homepage: "https://www.aljazeera.com/",
+    pages: ["https://www.aljazeera.com/where/india/"],
+    feeds: [
+      "https://news.google.com/rss/search?q=site:aljazeera.com+india+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
   scroll: {
     id: "scroll",
     name: "Scroll",
@@ -164,6 +184,20 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:thequint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
+  barandbench: {
+    id: "barandbench",
+    name: "Bar and Bench",
+    prior: 23,
+    homepage: "https://www.barandbench.com/",
+    pages: [
+      "https://www.barandbench.com/",
+      "https://www.barandbench.com/news",
+    ],
+    feeds: [
+      "https://www.barandbench.com/feed",
+      "https://news.google.com/rss/search?q=site:barandbench.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
   newsminute: {
     id: "newsminute",
     name: "The News Minute",
@@ -178,6 +212,19 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:thenewsminute.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  livelaw: {
+    id: "livelaw",
+    name: "LiveLaw",
+    prior: 26,
+    homepage: "https://www.livelaw.in/",
+    pages: [
+      "https://www.livelaw.in/news-updates",
+      "https://www.livelaw.in/top-stories",
+    ],
+    feeds: [
+      "https://news.google.com/rss/search?q=site:livelaw.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
   hindu: {
@@ -376,6 +423,17 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:outlookindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
+  bbc: {
+    id: "bbc",
+    name: "BBC India",
+    prior: 36,
+    homepage: "https://www.bbc.com/news/world/asia/india",
+    pages: ["https://www.bbc.com/news/world/asia/india"],
+    feeds: [
+      "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml",
+      "https://news.google.com/rss/search?q=site:bbc.com+india+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
   federal: {
     id: "federal",
     name: "The Federal",
@@ -470,6 +528,17 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  theken: {
+    id: "theken",
+    name: "The Ken",
+    prior: 53,
+    homepage: "https://the-ken.com/",
+    pages: [],
+    feeds: [
+      "https://the-ken.com/feed/",
+      "https://news.google.com/rss/search?q=site:the-ken.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
   tribune: {

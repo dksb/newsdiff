@@ -70,11 +70,6 @@ export default function App() {
     );
   }
 
-  const skipped =
-    day.skippedOutlets.length > 0
-      ? `Skipped (no usable today feed): ${day.skippedOutlets.map((s) => s.name).join(", ")}.`
-      : "";
-
   return (
     <div className="page">
       <Masthead day={day} topics={day.topics} />
@@ -90,17 +85,6 @@ export default function App() {
         )}
       </main>
       <footer className="colophon">
-        <p>
-          {day.label} · {day.displayDate} · {day.timezone}. {day.articleCount}{" "}
-          items from {day.outletCount} outlets. Topics grouped by local{" "}
-          {day.clusterModel}
-          {day.clusterRamMb ? ` (${day.clusterRamMb} MB)` : ""}. Dropped{" "}
-          {day.droppedCount} items that did not fit a cluster. Stored{" "}
-          {day.storedAt} for {day.cacheKey}
-          {day.refreshedAt ? `; last refresh ${day.refreshedAt}` : ""}. Sample
-          scores are outlet priors plus a small article offset. Not AI ranked.
-        </p>
-        {skipped ? <p>{skipped}</p> : null}
         <p className="colophon-name">NewsDiff</p>
       </footer>
     </div>
