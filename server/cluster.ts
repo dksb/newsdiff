@@ -79,7 +79,14 @@ const MAX_LEFTOVER_EMBED = 520;
 const JOIN = 0.56;
 const KEEP = 0.54;
 const LEFTOVER_KEEP = 0.7;
+const SPLIT_JOIN = 0.68;
 const CENTROID_MERGE = 0.78;
+/** Mean pairwise cosine below this → drop the whole topic (Youth Congress-style mix). */
+const LOOSE_TOPIC = 0.6;
+/** Drop an article if it is farther than this from the cluster medoid. */
+const OUTLIER_KEEP = 0.64;
+/** After dropping outliers, mean pairwise must still clear this. */
+const TIGHT_KEEP = 0.66;
 
 const STOP = new Set(
   `the a an and or of to in on for with from by as at is are was were be been being this that these those it its their his her they them you we our not no yes after over amid against between into than then also says said say before under out up down off just more most other onto upon across during without within about around such while where when who whom which what why how india indian govt government news live updates latest today sunday monday tuesday wednesday thursday friday saturday december january february march april`.split(
@@ -319,7 +326,7 @@ function centroid(vecs: number[][]): number[] {
   return out.map((x) => x / den);
 }
 
-function completeLinkClusters(sim: number[][], n: number): number[][] {
+function completeLinkClusters(sim: number[][], n: number, join = JOIN): number[][] {
   const parent = Array.from({ length: n }, (_, i) => i);
   const members: number[][] = Array.from({ length: n }, (_, i) => [i]);
   const find = (i: number): number => {
@@ -333,7 +340,7 @@ function completeLinkClusters(sim: number[][], n: number): number[][] {
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       const s = sim[i][j];
-      if (s >= JOIN) pairs.push({ i, j, s });
+      if (s >= join) pairs.push({ i, j, s });
     }
   }
   pairs.sort((a, b) => b.s - a.s);
@@ -348,7 +355,7 @@ function completeLinkClusters(sim: number[][], n: number): number[][] {
         if (s < minS) minS = s;
       }
     }
-    if (minS < JOIN) continue;
+    if (minS < join) continue;
     parent[rb] = ra;
     members[ra].push(...members[rb]);
     members[rb] = [];
@@ -377,6 +384,141 @@ function uniqueClosest(members: Member[], center: number[]): Member[] {
   return [...best.values()].map((row) => row.member);
 }
 
+function memberSim(members: Member[]): number[][] {
+  const n = members.length;
+  const sim: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
+  for (let i = 0; i < n; i++) {
+    sim[i][i] = 1;
+    for (let j = i + 1; j < n; j++) {
+      const s = cosine(members[i].vec, members[j].vec);
+      sim[i][j] = s;
+      sim[j][i] = s;
+    }
+  }
+  return sim;
+}
+
+/** Break leftover-glued blobs so only same-event headlines stay together. */
+function splitSameEvent(
+  clusters: { title: string; members: Member[] }[],
+): { title: string; members: Member[] }[] {
+  const out: { title: string; members: Member[] }[] = [];
+  for (const cluster of clusters) {
+    const members = cluster.members;
+    if (members.length < 2) continue;
+    if (members.length === 2) {
+      if (cosine(members[0].vec, members[1].vec) < SPLIT_JOIN) {
+        console.info(
+          `[newsdiff] drop mixed pair | ${cleanTitle(members[0].item.title).slice(0, 42)} / ${cleanTitle(members[1].item.title).slice(0, 42)}`,
+        );
+        continue;
+      }
+      out.push(cluster);
+      continue;
+    }
+    const groups = completeLinkClusters(memberSim(members), members.length, SPLIT_JOIN);
+    const kept = new Set(groups.flat());
+    const dropped = members.length - kept.size;
+    if (groups.length !== 1 || dropped) {
+      console.info(
+        `[newsdiff] split ${members.length} → ${groups.map((g) => g.length).join("+") || "0"} (dropped ${dropped} off-topic) | ${cluster.title.slice(0, 48)}`,
+      );
+    }
+    for (const group of groups) {
+      const picked = group.map((i) => members[i]);
+      out.push({
+        title: fallbackTitle(picked.map((member) => member.item)),
+        members: picked,
+      });
+    }
+  }
+  return out;
+}
+
+function meanPairwise(members: Member[]): number {
+  if (members.length < 2) return 0;
+  let sum = 0;
+  let n = 0;
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) {
+      sum += cosine(members[i].vec, members[j].vec);
+      n += 1;
+    }
+  }
+  return n ? sum / n : 0;
+}
+
+function medoidOf(members: Member[]): Member {
+  let best = members[0];
+  let bestMean = -1;
+  for (const candidate of members) {
+    let sum = 0;
+    for (const other of members) {
+      if (other === candidate) continue;
+      sum += cosine(candidate.vec, other.vec);
+    }
+    const mean = sum / Math.max(1, members.length - 1);
+    if (mean > bestMean) {
+      bestMean = mean;
+      best = candidate;
+    }
+  }
+  return best;
+}
+
+function tightnessScore(members: Member[]): number {
+  return Math.round(meanPairwise(members) * 100);
+}
+
+/**
+ * Tightness = 100 × mean pairwise cosine.
+ * Loose blobs (score < 60) are dropped whole. Otherwise drop medoid-outliers
+ * and drop the topic if it is still loose.
+ */
+function tightenByScore(
+  cluster: { title: string; members: Member[] },
+): { title: string; members: Member[] } | null {
+  let members = [...cluster.members];
+  if (members.length < 2) return null;
+  const initial = tightnessScore(members);
+  if (meanPairwise(members) < LOOSE_TOPIC) {
+    console.info(
+      `[newsdiff] tightness ${initial} drop topic | ${cluster.title.slice(0, 56)}`,
+    );
+    return null;
+  }
+  let dropped = 0;
+  while (members.length > 2) {
+    const core = medoidOf(members);
+    const scored = members
+      .map((member) => ({ member, s: cosine(member.vec, core.vec) }))
+      .sort((a, b) => a.s - b.s);
+    const mean = scored.reduce((sum, row) => sum + row.s, 0) / scored.length;
+    const worst = scored[0];
+    if (meanPairwise(members) >= TIGHT_KEEP && worst.s >= OUTLIER_KEEP) break;
+    if (worst.s >= OUTLIER_KEEP && mean >= TIGHT_KEEP) break;
+    members = scored.slice(1).map((row) => row.member);
+    dropped += 1;
+  }
+  const tight = meanPairwise(members);
+  const score = tightnessScore(members);
+  if (members.length < 2 || tight < TIGHT_KEEP) {
+    console.info(
+      `[newsdiff] tightness ${score} still loose, drop topic | ${cluster.title.slice(0, 56)}`,
+    );
+    return null;
+  }
+  if (dropped) {
+    console.info(
+      `[newsdiff] tightness ${initial}→${score}, drop ${dropped} outlier${dropped === 1 ? "" : "s"} | ${cluster.title.slice(0, 48)}`,
+    );
+  }
+  return {
+    title: fallbackTitle(members.map((member) => member.item)),
+    members,
+  };
+}
+
 function assignLeftovers(
   working: { title: string; members: Member[] }[],
   pending: Member[],
@@ -391,10 +533,15 @@ function assignLeftovers(
   for (const row of pending) {
     let best = -1;
     let bestS = minCosine;
-    centers.forEach((center, index) => {
-      const s = cosine(row.vec, center);
-      if (s >= bestS) {
-        bestS = s;
+    working.forEach((cluster, index) => {
+      if (!cluster.members.length) return;
+      let minS = 1;
+      for (const member of cluster.members) {
+        const s = cosine(row.vec, member.vec);
+        if (s < minS) minS = s;
+      }
+      if (minS >= bestS) {
+        bestS = minS;
         best = index;
       }
     });
@@ -516,14 +663,22 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
     if (cluster.members.length > existing.members.length) existing.title = cluster.title;
   });
 
-  const coalesced = [...merged.values()].map((cluster) => {
-    const center = centroid(cluster.members.map((member) => member.vec));
-    const members = uniqueClosest(cluster.members, center);
-    return {
-      title: fallbackTitle(members.map((member) => member.item)),
-      items: members.map((member) => member.item),
-    };
-  });
+  const coalesced = splitSameEvent(
+    [...merged.values()].map((cluster) => {
+      const center = centroid(cluster.members.map((member) => member.vec));
+      return {
+        title: cluster.title,
+        members: uniqueClosest(cluster.members, center),
+      };
+    }),
+  )
+    .map((cluster) => tightenByScore(cluster))
+    .filter((cluster): cluster is { title: string; members: Member[] } => Boolean(cluster))
+    .map((cluster) => ({
+      title: fallbackTitle(cluster.members.map((member) => member.item)),
+      items: cluster.members.map((member) => member.item),
+      tightness: tightnessScore(cluster.members),
+    }));
   coalesced.sort((a, b) => {
     const oa = new Set(a.items.map((item) => item.outletId)).size;
     const ob = new Set(b.items.map((item) => item.outletId)).size;
@@ -539,7 +694,7 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
       cluster.items.map((item) => cleanTitle(item.title)),
     );
     console.info(
-      `[newsdiff] cluster ${nOut} outlets${nOut >= 5 ? " SHOW" : " drop"} | ${cluster.title}`,
+      `[newsdiff] cluster ${nOut} outlets tightness ${cluster.tightness} ${nOut >= 5 ? "SHOW" : "drop"} | ${cluster.title}`,
     );
     titled.push(cluster);
   }
