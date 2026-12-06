@@ -136,23 +136,11 @@ a {
 
 .standfirst {
   max-width: 44rem;
-  margin: 1.1rem auto 0.55rem;
+  margin: 1.1rem auto 1.15rem;
   color: var(--ink-soft);
   font-family: var(--serif);
   font-size: 1.08rem;
   line-height: 1.45;
-}
-
-.score-note {
-  margin: 0 auto 1.1rem;
-  color: var(--masthead);
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.score-note strong {
-  font-weight: 700;
 }
 
 .desk-nav {

@@ -30,7 +30,7 @@ export const SAMPLE_DAY = {
   timezone: "IST",
   label: "Sample day",
   standfirst:
-    "Seven stories from one invented Indian news day, each laid out from more liberal to more conservative. Cards use sample scores — outlet prior plus a small article offset. Not AI ranked. No live ingest yet.",
+    "Every news source has a perspective. See how the same story is told across the spectrum, so you can think for yourself, not through someone else's lens.",
 } as const;
 
 export const SAMPLE_TOPICS: SampleTopic[] = [

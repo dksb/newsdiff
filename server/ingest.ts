@@ -283,7 +283,8 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
     displayDate,
     timezone: "IST",
     label: "Today",
-    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Topics are ordered by how many outlets cover them, then by article count. Each card shows that outlet’s headline and opening paragraph. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
+    standfirst:
+      "Every news source has a perspective. See how the same story is told across the spectrum, so you can think for yourself, not through someone else's lens.",
     fetchedAt: `${istStamp(now)} IST`,
     skippedOutlets,
     topics: ranked,

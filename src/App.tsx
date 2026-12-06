@@ -39,8 +39,6 @@ export default function App() {
             timezone: "IST",
             isoDate: "",
             displayDate: "IST",
-            standfirst:
-              "Feeds could not be loaded. No invented articles.",
             fetchedAt: "",
           }}
           topics={[]}
@@ -61,8 +59,6 @@ export default function App() {
             timezone: "IST",
             isoDate: "",
             displayDate: "Loading IST day",
-            standfirst:
-              "Fetching today’s English India coverage and clustering locally. Topic titles stay dry; cards show each outlet’s headline and opening paragraph. Ordered by sample scores, not AI ranked.",
             fetchedAt: "",
           }}
           topics={[]}

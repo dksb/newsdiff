@@ -6,7 +6,7 @@ export function Masthead({
 }: {
   day: Pick<
     DayPayload,
-    "label" | "timezone" | "isoDate" | "displayDate" | "standfirst" | "fetchedAt"
+    "label" | "timezone" | "isoDate" | "displayDate" | "fetchedAt"
   >;
   topics: RankedTopic[];
 }) {
@@ -33,9 +33,10 @@ export function Masthead({
       <time className="edition-date" dateTime={day.isoDate}>
         {day.label} · {day.displayDate} · {day.timezone}
       </time>
-      <p className="standfirst">{day.standfirst}</p>
-      <p className="score-note">
-        Ordered by <strong>sample scores</strong>, not AI ranked.
+      <p className="standfirst">
+        {
+          "Every news source has a perspective. See how the same story is told across the spectrum, so you can think for yourself, not through someone else's lens."
+        }
       </p>
       <nav className="desk-nav" aria-label="Today’s topics">
         {topics.map((topic, index) => (
