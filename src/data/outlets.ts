@@ -69,7 +69,7 @@ export type Outlet = {
   /** 0–100 left-to-right prior. Large weight in sampleScore(). */
   prior: number;
   homepage: string;
-  /** Listing pages (homepage / section). HTML ingest is primary. */
+  /** India, World, and Sports listing pages. HTML ingest is primary. */
   pages: string[];
   /** Public RSS URLs used only if listing HTML yields nothing. */
   feeds: string[];
@@ -81,10 +81,14 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "ThePrint",
     prior: 4,
     homepage: "https://theprint.in/",
-    pages: ["https://theprint.in/", "https://theprint.in/india/"],
+    pages: [
+      "https://theprint.in/india/",
+      "https://theprint.in/world/",
+      "https://theprint.in/sport/",
+    ],
     feeds: [
-      "https://theprint.in/category/politics/feed/",
       "https://theprint.in/category/india/feed/",
+      "https://theprint.in/category/world/feed/",
       "https://news.google.com/rss/search?q=site:theprint.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
@@ -93,7 +97,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "The Wire",
     prior: 12,
     homepage: "https://thewire.in/",
-    pages: ["https://thewire.in/", "https://thewire.in/politics"],
+    pages: [
+      "https://thewire.in/politics",
+      "https://thewire.in/world",
+      "https://thewire.in/sport",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:thewire.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -103,7 +111,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Scroll",
     prior: 18,
     homepage: "https://scroll.in/",
-    pages: ["https://scroll.in/", "https://scroll.in/latest/"],
+    pages: [
+      "https://scroll.in/latest/",
+      "https://scroll.in/global",
+      "https://scroll.in/tag/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:scroll.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -114,12 +126,14 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 28,
     homepage: "https://www.thehindu.com/",
     pages: [
-      "https://www.thehindu.com/",
       "https://www.thehindu.com/news/national/",
+      "https://www.thehindu.com/news/international/",
+      "https://www.thehindu.com/sport/",
     ],
     feeds: [
       "https://www.thehindu.com/news/national/feeder/default.rss",
-      "https://www.thehindu.com/news/feeder/default.rss",
+      "https://www.thehindu.com/news/international/feeder/default.rss",
+      "https://www.thehindu.com/sport/feeder/default.rss",
     ],
   },
   indianexpress: {
@@ -128,12 +142,14 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 38,
     homepage: "https://indianexpress.com/",
     pages: [
-      "https://indianexpress.com/",
       "https://indianexpress.com/section/india/",
+      "https://indianexpress.com/section/world/",
+      "https://indianexpress.com/section/sports/",
     ],
     feeds: [
       "https://indianexpress.com/section/india/feed/",
-      "https://indianexpress.com/feed/",
+      "https://indianexpress.com/section/world/feed/",
+      "https://indianexpress.com/section/sports/feed/",
     ],
   },
   ndtv: {
@@ -141,7 +157,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "NDTV",
     prior: 44,
     homepage: "https://www.ndtv.com/",
-    pages: ["https://www.ndtv.com/", "https://www.ndtv.com/india"],
+    pages: [
+      "https://www.ndtv.com/india",
+      "https://www.ndtv.com/world-news",
+      "https://www.ndtv.com/sports",
+    ],
     feeds: [
       "https://feeds.feedburner.com/ndtvnews-india-news",
       "https://feeds.feedburner.com/ndtvnews-top-stories",
@@ -153,8 +173,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 54,
     homepage: "https://timesofindia.indiatimes.com/",
     pages: [
-      "https://timesofindia.indiatimes.com/",
       "https://timesofindia.indiatimes.com/india",
+      "https://timesofindia.indiatimes.com/world",
+      "https://timesofindia.indiatimes.com/sports",
     ],
     feeds: [
       "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
@@ -167,8 +188,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 60,
     homepage: "https://www.hindustantimes.com/",
     pages: [
-      "https://www.hindustantimes.com/",
       "https://www.hindustantimes.com/india-news",
+      "https://www.hindustantimes.com/world-news",
+      "https://www.hindustantimes.com/sports",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:hindustantimes.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -180,8 +202,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 68,
     homepage: "https://www.indiatoday.in/",
     pages: [
-      "https://www.indiatoday.in/",
       "https://www.indiatoday.in/india",
+      "https://www.indiatoday.in/world",
+      "https://www.indiatoday.in/sports",
     ],
     feeds: [
       "https://www.indiatoday.in/rss/1206578",
@@ -193,7 +216,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Republic",
     prior: 82,
     homepage: "https://www.republicworld.com/",
-    pages: ["https://www.republicworld.com/"],
+    pages: [
+      "https://www.republicworld.com/india",
+      "https://www.republicworld.com/world-news",
+      "https://www.republicworld.com/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:republicworld.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -203,7 +230,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "OpIndia",
     prior: 90,
     homepage: "https://www.opindia.com/",
-    pages: ["https://www.opindia.com/"],
+    pages: [
+      "https://www.opindia.com/category/india/",
+      "https://www.opindia.com/category/world/",
+      "https://www.opindia.com/category/sports/",
+    ],
     feeds: [
       "https://www.opindia.com/feed/",
       "https://news.google.com/rss/search?q=site:opindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -214,7 +245,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Swarajya",
     prior: 96,
     homepage: "https://swarajyamag.com/",
-    pages: ["https://swarajyamag.com/"],
+    pages: [
+      "https://swarajyamag.com/section/news-headlines",
+      "https://swarajyamag.com/section/world",
+      "https://swarajyamag.com/section/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:swarajyamag.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -224,7 +259,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "The Telegraph",
     prior: 31,
     homepage: "https://www.telegraphindia.com/",
-    pages: ["https://www.telegraphindia.com/india"],
+    pages: [
+      "https://www.telegraphindia.com/india",
+      "https://www.telegraphindia.com/world",
+      "https://www.telegraphindia.com/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:telegraphindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -234,7 +273,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Outlook",
     prior: 34,
     homepage: "https://www.outlookindia.com/",
-    pages: ["https://www.outlookindia.com/"],
+    pages: [
+      "https://www.outlookindia.com/national",
+      "https://www.outlookindia.com/international",
+      "https://www.outlookindia.com/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:outlookindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -244,7 +287,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "The Federal",
     prior: 40,
     homepage: "https://thefederal.com/",
-    pages: ["https://thefederal.com/", "https://thefederal.com/category/india"],
+    pages: [
+      "https://thefederal.com/category/states",
+      "https://thefederal.com/category/international",
+      "https://thefederal.com/category/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:thefederal.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -255,8 +302,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 43,
     homepage: "https://www.deccanherald.com/",
     pages: [
-      "https://www.deccanherald.com/",
       "https://www.deccanherald.com/india",
+      "https://www.deccanherald.com/world",
+      "https://www.deccanherald.com/sports",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:deccanherald.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -268,8 +316,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 47,
     homepage: "https://www.newindianexpress.com/",
     pages: [
-      "https://www.newindianexpress.com/",
       "https://www.newindianexpress.com/nation",
+      "https://www.newindianexpress.com/world",
+      "https://www.newindianexpress.com/sport",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:newindianexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -280,7 +329,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Mint",
     prior: 49,
     homepage: "https://www.livemint.com/",
-    pages: ["https://www.livemint.com/", "https://www.livemint.com/politics"],
+    pages: [
+      "https://www.livemint.com/news/india",
+      "https://www.livemint.com/news/world",
+      "https://www.livemint.com/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:livemint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -290,7 +343,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "ANI",
     prior: 51,
     homepage: "https://www.aninews.in/",
-    pages: ["https://www.aninews.in/"],
+    pages: [
+      "https://www.aninews.in/category/national/",
+      "https://www.aninews.in/category/world/",
+      "https://www.aninews.in/category/sports/",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:aninews.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -301,8 +358,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 57,
     homepage: "https://www.tribuneindia.com/",
     pages: [
-      "https://www.tribuneindia.com/",
-      "https://www.tribuneindia.com/news/nation",
+      "https://www.tribuneindia.com/news/india",
+      "https://www.tribuneindia.com/news/world",
+      "https://www.tribuneindia.com/news/sports",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:tribuneindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -313,7 +371,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Firstpost",
     prior: 64,
     homepage: "https://www.firstpost.com/",
-    pages: ["https://www.firstpost.com/", "https://www.firstpost.com/india/"],
+    pages: [
+      "https://www.firstpost.com/india/",
+      "https://www.firstpost.com/world/",
+      "https://www.firstpost.com/sports/",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:firstpost.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -323,7 +385,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "News18",
     prior: 71,
     homepage: "https://www.news18.com/",
-    pages: ["https://www.news18.com/", "https://www.news18.com/india/"],
+    pages: [
+      "https://www.news18.com/india/",
+      "https://www.news18.com/world/",
+      "https://www.news18.com/sports/",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:news18.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -334,8 +400,9 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     prior: 75,
     homepage: "https://www.timesnownews.com/",
     pages: [
-      "https://www.timesnownews.com/",
       "https://www.timesnownews.com/india",
+      "https://www.timesnownews.com/world",
+      "https://www.timesnownews.com/sports",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:timesnownews.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -346,7 +413,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "ABP Live",
     prior: 79,
     homepage: "https://news.abplive.com/",
-    pages: ["https://news.abplive.com/"],
+    pages: [
+      "https://news.abplive.com/news/india",
+      "https://news.abplive.com/news/world",
+      "https://news.abplive.com/sports",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:news.abplive.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
@@ -356,7 +427,11 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "Organiser",
     prior: 87,
     homepage: "https://organiser.org/",
-    pages: ["https://organiser.org/"],
+    pages: [
+      "https://organiser.org/category/national/",
+      "https://organiser.org/category/world/",
+      "https://organiser.org/category/sports/",
+    ],
     feeds: [
       "https://news.google.com/rss/search?q=site:organiser.org+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],

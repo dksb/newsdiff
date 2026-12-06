@@ -8,20 +8,13 @@ import {
   clusterId,
   clusterKicker,
   clusterWithLlm,
-  isForeignStory,
   isJunkTitle,
   type Cluster,
 } from "./cluster";
 import { factHints, neutralTopicCopy } from "./rewrite";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
-import {
-  extractOgImage,
-  fetchText,
-  looksLikeRss,
-  parseRss,
-  type RssItem,
-} from "./rss";
+import { fetchText, looksLikeRss, parseRss, type RssItem } from "./rss";
 import { readStoredDay } from "./store";
 import { MAX_TOPICS, MIN_OUTLETS, selectShownTopics } from "./topics";
 
@@ -35,7 +28,7 @@ function dedupeKey(item: RssItem): string {
 }
 
 function usableItem(item: RssItem, todayIso: string, allowUndated: boolean): boolean {
-  if (isJunkTitle(item.title) || isForeignStory(item.title)) return false;
+  if (isJunkTitle(item.title)) return false;
   if (item.published) return isTodayIst(item.published, todayIso);
   return allowUndated;
 }
@@ -83,6 +76,7 @@ async function fetchOutlet(
 
   const htmlDated: RssItem[] = [];
   const htmlUndated: RssItem[] = [];
+  let listingPagesHit = 0;
 
   for (const url of outlet.pages) {
     try {
@@ -98,6 +92,7 @@ async function fetchOutlet(
         lastError = "listing was a challenge page";
         continue;
       }
+      if (parsed.length) listingPagesHit += 1;
       for (const item of parsed) {
         if (item.published) htmlDated.push(item);
         else htmlUndated.push(item);
@@ -113,8 +108,9 @@ async function fetchOutlet(
     byUrl.set(key, mergeItem(byUrl.get(key), item));
   };
   htmlDated.forEach(add);
+  htmlUndated.forEach(add);
 
-  if (htmlDated.length < 6) {
+  if (listingPagesHit < outlet.pages.length || byUrl.size < 8) {
     for (const url of outlet.feeds) {
       try {
         const text = await fetchText(url, 8000);
@@ -130,10 +126,6 @@ async function fetchOutlet(
         lastError = err instanceof Error ? err.message : "rss fetch failed";
       }
     }
-  }
-
-  if (byUrl.size < 8) {
-    htmlUndated.slice(0, 12).forEach(add);
   }
 
   const seenTitle = new Set<string>();
@@ -196,7 +188,7 @@ function toArticle(item: RssItem): DayArticle {
 
 async function topicImage(
   articles: DayArticle[],
-  ogBudget: { left: number },
+  _ogBudget: { left: number },
 ): Promise<{ imageUrl?: string; imageCredit?: string }> {
   const withImg = articles.find((a) => a.imageUrl);
   if (withImg?.imageUrl) {
@@ -204,21 +196,6 @@ async function topicImage(
       imageUrl: withImg.imageUrl,
       imageCredit: OUTLETS[withImg.outletId].name,
     };
-  }
-  for (const article of articles.slice(0, 2)) {
-    if (ogBudget.left <= 0) break;
-    if (!article.url.startsWith("https://")) continue;
-    if (/news\.google\.com/i.test(article.url)) continue;
-    ogBudget.left -= 1;
-    try {
-      const html = await fetchText(article.url, 6000);
-      const og = extractOgImage(html);
-      if (og) {
-        return { imageUrl: og, imageCredit: OUTLETS[article.outletId].name };
-      }
-    } catch {
-      /* skip */
-    }
   }
   return {};
 }

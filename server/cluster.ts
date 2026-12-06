@@ -131,6 +131,12 @@ const BROAD = new Set([
   "healthcare",
   "population",
   "tragedy",
+  "championship",
+  "tournament",
+  "australia",
+  "australian",
+  "military",
+  "newcastle",
   "arrested",
   "arrest",
   "murder",
@@ -199,6 +205,14 @@ const EVENT_ALIASES: { id: string; needles: string[] }[] = [
       "karthigai",
       "tirupparankundram",
     ],
+  },
+  {
+    id: "nidal-hasan",
+    needles: ["nidal", "hasan", "fort hood", "firing squad"],
+  },
+  {
+    id: "reko-diq",
+    needles: ["reko", "diq", "baloch", "barrick"],
   },
 ];
 
