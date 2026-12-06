@@ -11,12 +11,12 @@ import {
   isJunkTitle,
   type Cluster,
 } from "./cluster";
-import { neutralTopicCopy } from "./rewrite";
+import { neutralTopicCopy, summaryFromHeadlines } from "./rewrite";
 import { fillArticleLeads } from "./lead";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
 import { fetchText, looksLikeRss, parseRss, type RssItem } from "./rss";
-import { readStoredDay } from "./store";
+import { readStoredDay, writeStoredDay } from "./store";
 import { MAX_TOPICS, MIN_OUTLETS, selectShownTopics } from "./topics";
 
 function isTodayIst(d: Date | null, todayIso: string): boolean {
@@ -304,6 +304,17 @@ export async function refreshDay(now = new Date()): Promise<DayPayload> {
   const stored = readStoredDay(incoming.isoDate);
   if (!stored) return incoming;
   return await mergePayloads(stored, incoming);
+}
+
+/** Rewrite topic blurbs from stored headlines without re-fetching. */
+export async function refreshTopicSnippets(day: DayPayload): Promise<DayPayload> {
+  const topics = day.topics.map((topic) => ({
+    ...topic,
+    snippet: summaryFromHeadlines(topic.articles.map((article) => article.headline)),
+  }));
+  const next = { ...day, topics };
+  writeStoredDay(next);
+  return next;
 }
 
 export async function buildDay(now = new Date()): Promise<DayPayload> {

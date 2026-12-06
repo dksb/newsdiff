@@ -7,9 +7,8 @@ const COPY_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
     title: { type: "string" },
-    snippet: { type: "string" },
   },
-  required: ["title", "snippet"],
+  required: ["title"],
 };
 
 const TITLE_STOP = new Set(
@@ -18,11 +17,6 @@ const TITLE_STOP = new Set(
   ),
 );
 
-function isEnglish(text: string, minLetters: number): boolean {
-  if (!text.trim()) return false;
-  if (/[^\u0000-\u00ff]/.test(text)) return false;
-  return text.replace(/[^a-zA-Z]/g, "").length >= minLetters;
-}
 
 function ngrams(text: string, n: number): Set<string> {
   const words = text
@@ -204,6 +198,7 @@ export function majorityHeadline(headlines: string[]): string {
   let best = cleaned[0];
   let bestScore = -1;
   for (const candidate of cleaned) {
+    if (LOADED.test(candidate)) continue;
     const toks = new Set(distinctiveTokens(candidate));
     let score = 0;
     for (const tok of toks) {
@@ -215,37 +210,83 @@ export function majorityHeadline(headlines: string[]): string {
       best = candidate;
     }
   }
+  if (bestScore < 0) best = cleaned[0];
   return clipHeadlinePhrase(best, best, cleaned);
 }
 
-function unsupportedProperNames(text: string, headlines: string[]): boolean {
-  const names = text.match(/\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,3}\b/g) ?? [];
-  for (const name of names) {
-    const parts = distinctiveTokens(name);
-    if (!parts.length) continue;
-    if (parts.every((part) => tokenDf(part, headlines) === 0)) return true;
-  }
-  return false;
+
+function punctuate(text: string): string {
+  const trimmed = tidy(text, 180).replace(/[,;:.?!]+$/g, "");
+  if (!trimmed) return "";
+  return `${trimmed}.`;
 }
 
-function usableSnippet(text: string, headlines: string[]): boolean {
-  if (!isEnglish(text, 24) || LOADED.test(text)) return false;
-  if (headlines.some((h) => tooCloseToSource(text, h))) return false;
-  if (unsupportedProperNames(text, headlines)) return false;
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
+}
+
+function majorityNames(headlines: string[]): string[] {
   const n = headlines.length;
-  const commonNeed = Math.max(2, Math.ceil(n / 3));
-  const common = distinctiveTokens(text).filter(
-    (tok) => tokenDf(tok, headlines) >= commonNeed,
-  );
-  if (common.length < 2) return false;
-  const outcome = conservativeOutcome(headlines);
-  if (outcome.forbid.test(text) && outcome.prefer) return false;
-  const numberNeed = Math.max(n >= 5 ? 2 : 1, Math.ceil(n / 3));
-  for (const num of numbersIn(text)) {
-    const df = headlines.filter((h) => h.includes(num)).length;
-    if (df < numberNeed) return false;
+  const need = Math.max(2, Math.ceil(n / 3));
+  const seen = new Map<string, { display: string; df: number }>();
+  for (const headline of headlines) {
+    const names =
+      headline.match(/\b[A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]{2,}){0,2}\b/g) ?? [];
+    const inThis = new Set<string>();
+    for (const name of names) {
+      const key = name.toLowerCase();
+      if (TITLE_STOP.has(key) || LOADED.test(name)) continue;
+      if (inThis.has(key)) continue;
+      inThis.add(key);
+      const prev = seen.get(key);
+      if (prev) prev.df += 1;
+      else seen.set(key, { display: name, df: 1 });
+    }
   }
-  return true;
+  return [...seen.values()]
+    .filter((row) => row.df >= need)
+    .sort((a, b) => b.df - a.df || a.display.localeCompare(b.display))
+    .map((row) => row.display)
+    .slice(0, 5);
+}
+
+function overlapScore(candidate: string, headlines: string[]): number {
+  let score = 0;
+  for (const tok of new Set(distinctiveTokens(candidate))) {
+    const df = tokenDf(tok, headlines);
+    if (df >= 2) score += df;
+  }
+  return score;
+}
+
+/** 2–3 dry sentences stitched from the cluster headlines. Never invents names. */
+export function summaryFromHeadlines(headlines: string[]): string {
+  const cleaned = [...new Set(headlines.map((h) => tidy(h, 180)).filter(Boolean))];
+  if (!cleaned.length) return "Coverage of this event is still coming in.";
+  const ranked = [...cleaned].sort(
+    (a, b) => overlapScore(b, cleaned) - overlapScore(a, cleaned),
+  );
+  const first = punctuate(majorityHeadline(cleaned));
+  const parts: string[] = [first];
+  const names = majorityNames(cleaned);
+  if (names.length >= 2) {
+    parts.push(`Coverage centres on ${joinList(names.slice(0, 4))}.`);
+  } else if (names.length === 1) {
+    parts.push(`Outlets describe the same event involving ${names[0]}.`);
+  } else {
+    const second = ranked.find(
+      (h) => punctuate(h) !== first && !tooCloseToSource(h, first),
+    );
+    if (second) parts.push(punctuate(clipHeadlinePhrase(second, second, cleaned)));
+    else parts.push("Several outlets carried matching headlines on this event.");
+  }
+  const outcome = conservativeOutcome(cleaned);
+  if (outcome.prefer === "draw" && !/\bdraw\b/i.test(parts.join(" "))) {
+    parts.push("Where a result is stated, headlines treat it as a draw.");
+  }
+  return tidy(parts.join(" "), 420);
 }
 
 export type TopicCopy = {
@@ -264,7 +305,7 @@ export async function neutralTopicCopy(input: {
     : majorityHeadline(headlines);
   const fallback: TopicCopy = {
     title: fallbackTitle,
-    snippet: `${input.outletCount} outlets report on this event today. Card text is each outlet’s own wording.`,
+    snippet: summaryFromHeadlines(headlines),
   };
   const notes = headlines.map((h, i) => `${i + 1}. ${h}`).join("\n");
   const outcome = conservativeOutcome(headlines);
@@ -272,13 +313,11 @@ export async function neutralTopicCopy(input: {
     ? `Headlines disagree on the result. Use the conservative claim only: ${outcome.prefer}. Do not say win, won, victory, or retain.`
     : `Do not add an outcome, tally, year, or office that is missing from most headlines.`;
   try {
-    const out = await ollamaJson<TopicCopy>(
-      `Write politically neutral English copy for one news topic using EVERY headline below.
-The title and snippet must describe the MAJORITY event — what most headlines are about.
+    const out = await ollamaJson<{ title: string }>(
+      `Write one politically neutral English title for a news topic using EVERY headline below.
+The title must describe the MAJORITY event — what most headlines are about.
 Ignore outlier headlines that are a different story.
-Return JSON with:
-- title: 8 to 14 words, a specific headline-like phrase
-- snippet: exactly two dry factual sentences
+Return JSON {"title":"..."} : 8 to 14 words, a specific headline-like phrase.
 Rules:
 - Use only facts supported by a majority of the headlines. No extra people, scores, years, or offices.
 - ${conservativeLine}
@@ -288,16 +327,15 @@ Headlines:
 ${notes}
 Return JSON.`,
       COPY_SCHEMA,
-      { numPredict: 160, numCtx: 3072, timeoutMs: 35_000 },
+      { numPredict: 48, numCtx: 3072, timeoutMs: 25_000 },
     );
     const title = clipHeadlinePhrase(String(out.title ?? ""), fallback.title, headlines);
-    const snippet = tidy(String(out.snippet ?? ""), 360);
     if (/^(india|national|opposition|politics|sports|world)\b/i.test(title)) {
       return fallback;
     }
     return {
       title: copyAgreesWithHeadlines(title, headlines) ? title : fallback.title,
-      snippet: usableSnippet(snippet, headlines) ? snippet : fallback.snippet,
+      snippet: summaryFromHeadlines(headlines),
     };
   } catch {
     return fallback;
