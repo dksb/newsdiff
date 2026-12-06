@@ -1,8 +1,7 @@
 import { rankTopic } from "../src/lib/rank";
 import type { DayArticle, DayPayload, RankedTopic } from "../src/lib/types";
-import { keysFromText } from "./cluster";
-
-const MAX_TOPICS = 10;
+import { keysFromText, keysSuggestSameEvent } from "./cluster";
+import { MAX_TOPICS, coverageSort, selectShownTopics } from "./topics";
 
 function articleDedupeKey(article: DayArticle): string {
   const headline = article.headline.toLowerCase().slice(0, 90);
@@ -49,6 +48,52 @@ function finishTopic(topic: RankedTopic, articles: DayArticle[]): RankedTopic {
   return ranked;
 }
 
+function coalesceRanked(topics: RankedTopic[]): RankedTopic[] {
+  if (topics.length < 2) return topics;
+  const prints = topics.map((topic) => topicKeys(topic));
+  const parent = topics.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  for (let i = 0; i < topics.length; i++) {
+    for (let j = i + 1; j < topics.length; j++) {
+      if (!keysSuggestSameEvent(prints[i], prints[j])) continue;
+      const ra = find(i);
+      const rb = find(j);
+      if (ra !== rb) parent[rb] = ra;
+    }
+  }
+  const groups = new Map<number, RankedTopic>();
+  topics.forEach((topic, i) => {
+    const root = find(i);
+    const existing = groups.get(root);
+    if (!existing) {
+      groups.set(root, topic);
+      return;
+    }
+    const seen = new Set(existing.articles.map(articleDedupeKey));
+    const extra = asDayArticles(topic).filter(
+      (article) => !seen.has(articleDedupeKey(article)),
+    );
+    groups.set(
+      root,
+      finishTopic(
+        {
+          ...existing,
+          imageUrl: existing.imageUrl || topic.imageUrl,
+          imageCredit: existing.imageCredit || topic.imageCredit,
+        },
+        [...asDayArticles(existing), ...extra],
+      ),
+    );
+  });
+  return [...groups.values()];
+}
+
 function bestStoredMatch(
   incoming: RankedTopic,
   stored: RankedTopic[],
@@ -60,7 +105,9 @@ function bestStoredMatch(
   let bestN = 0;
   stored.forEach((topic, index) => {
     if (taken.has(index)) return;
-    const n = overlapCount(incomingKeys, topicKeys(topic));
+    const storedKeys = topicKeys(topic);
+    if (!keysSuggestSameEvent(incomingKeys, storedKeys)) return;
+    const n = overlapCount(incomingKeys, storedKeys);
     if (n > bestN) {
       bestN = n;
       best = index;
@@ -106,20 +153,18 @@ export function mergePayloads(stored: DayPayload, incoming: DayPayload): DayPayl
     }
     let weakest = 0;
     for (let i = 1; i < topics.length; i++) {
-      if (topics[i].articles.length < topics[weakest].articles.length) weakest = i;
+      if (coverageSort(topics[i], topics[weakest]) > 0) weakest = i;
     }
-    if (neu.articles.length > topics[weakest].articles.length) {
+    if (coverageSort(neu, topics[weakest]) < 0) {
       const id = topics.some((topic) => topic.id === neu.id) ? `${neu.id}-more` : neu.id;
       topics[weakest] = finishTopic({ ...neu, id }, asDayArticles(neu));
     }
   }
 
-  topics.sort(
-    (a, b) =>
-      b.articles.length - a.articles.length || a.title.localeCompare(b.title),
-  );
+  const coalesced = coalesceRanked(topics);
+  const shownTopics = selectShownTopics(coalesced);
 
-  const shown = topics.flatMap((topic) => topic.articles);
+  const shown = shownTopics.flatMap((topic) => topic.articles);
   const used = new Set(shown.map((article) => article.outletId));
   const skipped = incoming.skippedOutlets.length
     ? incoming.skippedOutlets
@@ -131,7 +176,7 @@ export function mergePayloads(stored: DayPayload, incoming: DayPayload): DayPayl
     standfirst: incoming.standfirst,
     fetchedAt: incoming.fetchedAt,
     skippedOutlets: skipped,
-    topics: topics.slice(0, MAX_TOPICS),
+    topics: shownTopics,
     articleCount: shown.length,
     outletCount: used.size,
     clusterModel: incoming.clusterModel || stored.clusterModel,

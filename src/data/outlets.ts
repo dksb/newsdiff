@@ -11,12 +11,25 @@
  * | The Wire        |    12 |
  * | Scroll          |    18 |
  * | The Hindu       |    28 |
+ * | The Telegraph   |    31 |
+ * | Outlook         |    34 |
  * | Indian Express  |    38 |
+ * | The Federal     |    40 |
+ * | Deccan Herald   |    43 |
  * | NDTV            |    44 |
+ * | New Indian Exp. |    47 |
+ * | Mint            |    49 |
+ * | ANI             |    51 |
  * | Times of India  |    54 |
+ * | The Tribune     |    57 |
  * | Hindustan Times |    60 |
+ * | Firstpost       |    64 |
  * | India Today     |    68 |
+ * | News18          |    71 |
+ * | Times Now       |    75 |
+ * | ABP Live        |    79 |
  * | Republic        |    82 |
+ * | Organiser       |    87 |
  * | OpIndia         |    90 |
  * | Swarajya        |    96 |
  */
@@ -25,12 +38,25 @@ export const OUTLET_IDS = [
   "wire",
   "scroll",
   "hindu",
+  "telegraph",
+  "outlook",
   "indianexpress",
+  "federal",
+  "deccanherald",
   "ndtv",
+  "newindianexpress",
+  "mint",
+  "ani",
   "toi",
+  "tribune",
   "ht",
+  "firstpost",
   "indiatoday",
+  "news18",
+  "timesnow",
+  "abplive",
   "republic",
+  "organiser",
   "opindia",
   "swarajya",
 ] as const;
@@ -56,6 +82,7 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     feeds: [
       "https://theprint.in/category/politics/feed/",
       "https://theprint.in/category/india/feed/",
+      "https://news.google.com/rss/search?q=site:theprint.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
   wire: {
@@ -149,7 +176,10 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     name: "OpIndia",
     prior: 90,
     homepage: "https://www.opindia.com/",
-    feeds: ["https://www.opindia.com/feed/"],
+    feeds: [
+      "https://www.opindia.com/feed/",
+      "https://news.google.com/rss/search?q=site:opindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
   },
   swarajya: {
     id: "swarajya",
@@ -158,6 +188,123 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     homepage: "https://swarajyamag.com/",
     feeds: [
       "https://news.google.com/rss/search?q=site:swarajyamag.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  telegraph: {
+    id: "telegraph",
+    name: "The Telegraph",
+    prior: 31,
+    homepage: "https://www.telegraphindia.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:telegraphindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  outlook: {
+    id: "outlook",
+    name: "Outlook",
+    prior: 34,
+    homepage: "https://www.outlookindia.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:outlookindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  federal: {
+    id: "federal",
+    name: "The Federal",
+    prior: 40,
+    homepage: "https://thefederal.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:thefederal.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  deccanherald: {
+    id: "deccanherald",
+    name: "Deccan Herald",
+    prior: 43,
+    homepage: "https://www.deccanherald.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:deccanherald.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  newindianexpress: {
+    id: "newindianexpress",
+    name: "The New Indian Express",
+    prior: 47,
+    homepage: "https://www.newindianexpress.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:newindianexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  mint: {
+    id: "mint",
+    name: "Mint",
+    prior: 49,
+    homepage: "https://www.livemint.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:livemint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  ani: {
+    id: "ani",
+    name: "ANI",
+    prior: 51,
+    homepage: "https://www.aninews.in/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:aninews.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  tribune: {
+    id: "tribune",
+    name: "The Tribune",
+    prior: 57,
+    homepage: "https://www.tribuneindia.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:tribuneindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  firstpost: {
+    id: "firstpost",
+    name: "Firstpost",
+    prior: 64,
+    homepage: "https://www.firstpost.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:firstpost.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  news18: {
+    id: "news18",
+    name: "News18",
+    prior: 71,
+    homepage: "https://www.news18.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:news18.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  timesnow: {
+    id: "timesnow",
+    name: "Times Now",
+    prior: 75,
+    homepage: "https://www.timesnownews.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:timesnownews.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  abplive: {
+    id: "abplive",
+    name: "ABP Live",
+    prior: 79,
+    homepage: "https://news.abplive.com/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:news.abplive.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  organiser: {
+    id: "organiser",
+    name: "Organiser",
+    prior: 87,
+    homepage: "https://organiser.org/",
+    feeds: [
+      "https://news.google.com/rss/search?q=site:organiser.org+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
 };

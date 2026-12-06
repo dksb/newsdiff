@@ -47,7 +47,7 @@ const WEAK = new Set([
 ]);
 
 const SOURCE_SUFFIX =
-  /\s+[-–—|]\s+(NDTV|The Hindu|Indian Express|Times of India|Hindustan Times|India Today|Scroll\.in|TheWire\.in|The Wire|Republic World|ThePrint|OpIndia|Swarajya|India News).*$/i;
+  /\s+[-–—|]\s+(NDTV|The Hindu|Indian Express|Times of India|Hindustan Times|India Today|Scroll\.in|TheWire\.in|The Wire|Republic World|ThePrint|OpIndia|Swarajya|India News|LiveMint|Mint|Deccan Herald|The New Indian Express|Firstpost|News18|Times Now|Outlook|The Tribune|ANI|The Federal|ABP Live|Organiser|The Telegraph).*$/i;
 
 const JUNK_TITLE =
   /horoscope|archives\b|sitemap|\.xml\b|live updates|flipkart|discount on|galaxy s2|airpods|oneplus nord/i;
@@ -119,6 +119,18 @@ const BROAD = new Set([
   "started",
   "starts",
   "prayagraj",
+  "concerns",
+  "concern",
+  "defiance",
+  "defies",
+  "suicide",
+  "student",
+  "students",
+  "pension",
+  "elderly",
+  "healthcare",
+  "population",
+  "tragedy",
 ]);
 
 export function cleanTitle(title: string): string {
@@ -164,13 +176,82 @@ export function clusterKeys(label: string, title: string): Set<string> {
   return keys;
 }
 
+const EVENT_ALIASES: { id: string; needles: string[] }[] = [
+  {
+    id: "madurai-deepam",
+    needles: [
+      "madurai",
+      "deepam",
+      "deepathoon",
+      "murugan",
+      "karthigai",
+      "tirupparankundram",
+    ],
+  },
+];
+
+export function aliasKeys(text: string): Set<string> {
+  const lower = text.toLowerCase();
+  const keys = new Set<string>();
+  for (const alias of EVENT_ALIASES) {
+    if (alias.needles.some((needle) => lower.includes(needle))) {
+      keys.add(`a:${alias.id}`);
+    }
+  }
+  return keys;
+}
+
 export function keysFromText(...parts: string[]): Set<string> {
   const keys = new Set<string>();
   for (const part of parts) {
     if (!part) continue;
     for (const key of clusterKeys(part, part)) keys.add(key);
+    for (const key of aliasKeys(part)) keys.add(key);
   }
   return keys;
+}
+
+export function keysSuggestSameEvent(a: Set<string>, b: Set<string>): boolean {
+  for (const key of a) {
+    if (key.startsWith("a:") && b.has(key)) return true;
+  }
+  return false;
+}
+
+export function coalesceClusters(clusters: LlmCluster[]): LlmCluster[] {
+  if (clusters.length < 2) return clusters;
+  const prints = clusters.map((cluster) =>
+    keysFromText(cluster.title, ...cluster.items.map((item) => item.title)),
+  );
+  const parent = clusters.map((_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+    return i;
+  };
+  for (let i = 0; i < clusters.length; i++) {
+    for (let j = i + 1; j < clusters.length; j++) {
+      if (keysSuggestSameEvent(prints[i], prints[j])) {
+        const ra = find(i);
+        const rb = find(j);
+        if (ra !== rb) parent[rb] = ra;
+      }
+    }
+  }
+  const groups = new Map<number, LlmCluster>();
+  clusters.forEach((cluster, i) => {
+    const root = find(i);
+    const existing = groups.get(root);
+    if (!existing) {
+      groups.set(root, { title: cluster.title, items: [...cluster.items] });
+      return;
+    }
+    existing.items.push(...cluster.items);
+    if (cluster.items.length > existing.items.length) existing.title = cluster.title;
+  });
+  return [...groups.values()];
 }
 
 function humanKey(key: string): string {
@@ -226,7 +307,7 @@ export type ClusterResult = {
   ramMb: number;
 };
 
-const MAX_LLM_ITEMS = 96;
+const MAX_LLM_ITEMS = 180;
 
 function capItems(items: RssItem[]): RssItem[] {
   if (items.length <= MAX_LLM_ITEMS) return items;
@@ -263,7 +344,11 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
 
   const inverted = new Map<string, number[]>();
   items.forEach((item, i) => {
-    for (const key of clusterKeys(labels[i], item.title)) {
+    const keys = new Set([
+      ...clusterKeys(labels[i], item.title),
+      ...aliasKeys(`${labels[i]} ${item.title}`),
+    ]);
+    for (const key of keys) {
       const list = inverted.get(key) ?? [];
       list.push(i);
       inverted.set(key, list);
@@ -299,15 +384,22 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
         humanKey(group.key),
       items: uniqueIdx.map((i) => items[i]),
     });
-    if (clusters.length >= 10) break;
+    if (clusters.length >= 20) break;
   }
 
-  clusters.sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
+  const coalesced = coalesceClusters(clusters);
+  coalesced.sort((a, b) => {
+    const oa = new Set(a.items.map((item) => item.outletId)).size;
+    const ob = new Set(b.items.map((item) => item.outletId)).size;
+    if (ob !== oa) return ob - oa;
+    if (b.items.length !== a.items.length) return b.items.length - a.items.length;
+    return a.title.localeCompare(b.title);
+  });
   const dropped =
-    rawItems.length - clusters.reduce((n, c) => n + c.items.length, 0);
+    rawItems.length - coalesced.reduce((n, c) => n + c.items.length, 0);
   const ramMb = await runnerRamMb();
   return {
-    clusters: clusters.slice(0, 10),
+    clusters: coalesced.slice(0, 10),
     model: clusterModelName(),
     dropped,
     ramMb,

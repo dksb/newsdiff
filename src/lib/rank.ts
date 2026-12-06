@@ -13,13 +13,16 @@ export function sampleScore(outletPrior: number, offset: number): number {
 
 export function rankTopic(topic: DayTopic): RankedTopic {
   const articles: RankedArticle[] = topic.articles
-    .map((article) => {
+    .flatMap((article) => {
       const outlet = OUTLETS[article.outletId as OutletId];
-      return {
-        ...article,
-        outlet,
-        score: sampleScore(outlet.prior, article.articleOffset),
-      };
+      if (!outlet) return [];
+      return [
+        {
+          ...article,
+          outlet,
+          score: sampleScore(outlet.prior, article.articleOffset),
+        },
+      ];
     })
     .sort(
       (a, b) =>

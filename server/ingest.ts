@@ -22,8 +22,7 @@ import {
   type RssItem,
 } from "./rss";
 import { readStoredDay } from "./store";
-
-const MAX_TOPICS = 10;
+import { MAX_TOPICS, MIN_OUTLETS, selectShownTopics } from "./topics";
 
 function isTodayIst(d: Date | null, todayIso: string): boolean {
   if (!d) return false;
@@ -196,11 +195,21 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
 
   const grouped = await clusterWithLlm(allItems);
   const picked = grouped.clusters
-    .map((c) => ({ title: c.title, items: onePerOutlet(c.items) }))
-    .filter((c) => c.items.length >= 2)
+    .map((c) => {
+      const items = onePerOutlet(c.items);
+      return {
+        title: c.title,
+        items,
+        outletCount: items.length,
+        articleCount: c.items.length,
+      };
+    })
+    .filter((c) => c.outletCount >= MIN_OUTLETS)
     .sort(
       (a, b) =>
-        b.items.length - a.items.length || a.title.localeCompare(b.title),
+        b.outletCount - a.outletCount ||
+        b.articleCount - a.articleCount ||
+        a.title.localeCompare(b.title),
     )
     .slice(0, MAX_TOPICS);
   const ogBudget = { left: 8 };
@@ -208,9 +217,9 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
   for (const [i, cluster] of picked.entries()) {
     topicsRaw.push(await clusterToTopic(cluster.items, cluster.title, i, ogBudget));
   }
-  const ranked = topicsRaw
-    .map(rankTopic)
-    .filter((t) => t.articles.length > 0);
+  const ranked = selectShownTopics(
+    topicsRaw.map(rankTopic).filter((t) => t.articles.length > 0),
+  );
 
   const used = new Set(ranked.flatMap((t) => t.articles.map((a) => a.outletId)));
 
@@ -219,7 +228,7 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
     displayDate,
     timezone: "IST",
     label: "Today",
-    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Each topic has a dry title and blurb; cards keep that outlet’s own snippet. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
+    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Topics are ordered by how many outlets cover them, then by article count. Each topic has a dry title and blurb; cards keep that outlet’s own snippet. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
     fetchedAt: `${istStamp(now)} IST`,
     skippedOutlets,
     topics: ranked,
