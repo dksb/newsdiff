@@ -33,24 +33,10 @@ export function leanColor(score: number): string {
   return rgb(mix(RIGHT_ORANGE, RIGHT_DEEP, (t - 0.54) / 0.46));
 }
 
-export type LeanBand = "left" | "center" | "right";
-
 export function leanLabel(score: number): string {
-  if (score <= 22) return "Far Left";
-  if (score < 48) return "Lean Left";
+  if (score <= 22) return "Left";
+  if (score < 48) return "Lean left";
   if (score <= 54) return "Center";
-  if (score <= 78) return "Lean Right";
+  if (score <= 78) return "Lean right";
   return "Right";
 }
-
-export function leanBand(score: number): LeanBand {
-  if (score < 48) return "left";
-  if (score <= 54) return "center";
-  return "right";
-}
-
-export const BAND_LABEL: Record<LeanBand, string> = {
-  left: "Left",
-  center: "Center",
-  right: "Right",
-};

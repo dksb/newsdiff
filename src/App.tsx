@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
-import { SiteHeader } from "./components/SiteHeader";
-import { RATE_COPY } from "./components/Sheet";
-import { TopicPanel } from "./components/TopicPanel";
+import { Masthead } from "./components/Masthead";
+import { TopicRow } from "./components/TopicRow";
 import type { DayPayload } from "./lib/types";
 
 export default function App() {
   const [day, setDay] = useState<DayPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -17,7 +15,6 @@ export default function App() {
         if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
         if (!cancelled) {
           setDay(body);
-          setActiveId(body.topics[0]?.id ?? null);
           if (body.displayDate) {
             document.title = `NewsDiff — ${body.displayDate} (IST)`;
           }
@@ -33,50 +30,77 @@ export default function App() {
     };
   }, []);
 
-  const topics = day?.topics ?? [];
-  const active = topics.find((topic) => topic.id === activeId) ?? topics[0];
+  if (error) {
+    return (
+      <div className="page">
+        <Masthead
+          day={{
+            label: "Today",
+            timezone: "IST",
+            isoDate: "",
+            displayDate: "IST",
+            fetchedAt: "",
+          }}
+          topics={[]}
+        />
+        <main id="topics" className="status-block">
+          <p>{error}</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (!day) {
+    return (
+      <div className="page">
+        <Masthead
+          day={{
+            label: "Today",
+            timezone: "IST",
+            isoDate: "",
+            displayDate: "Loading IST day",
+            fetchedAt: "",
+          }}
+          topics={[]}
+        />
+        <main id="topics" className="status-block">
+          <p>Fetching today’s IST feeds and clustering locally. This can take a minute…</p>
+        </main>
+      </div>
+    );
+  }
+
+  const skipped =
+    day.skippedOutlets.length > 0
+      ? `Skipped (no usable today feed): ${day.skippedOutlets.map((s) => s.name).join(", ")}.`
+      : "";
 
   return (
     <div className="page">
-      <SiteHeader
-        day={
-          day ?? {
-            timezone: "IST",
-            isoDate: "",
-            displayDate: error ? "IST" : "Loading IST day",
-          }
-        }
-        topics={topics}
-        activeId={active?.id}
-        onPick={setActiveId}
-      />
+      <Masthead day={day} topics={day.topics} />
       <main id="topics">
-        {error ? (
-          <p className="status-block">{error}</p>
-        ) : !day ? (
-          <p className="status-block">Fetching today’s IST coverage…</p>
-        ) : !active ? (
+        {day.topics.length === 0 ? (
           <p className="status-block">
-            No clustered coverage for {day.displayDate} yet.
+            No clustered coverage for {day.displayDate} yet. No invented articles.
           </p>
         ) : (
-          <TopicPanel topic={active} updated={day.fetchedAt || day.storedAt} />
+          day.topics.map((topic, index) => (
+            <TopicRow key={topic.id} topic={topic} index={index} />
+          ))
         )}
       </main>
       <footer className="colophon">
-        <p className="howto">
-          <strong>How we rate lean.</strong> {RATE_COPY.join(" ")}
+        <p>
+          {day.label} · {day.displayDate} · {day.timezone}. {day.articleCount}{" "}
+          items from {day.outletCount} outlets. Topics grouped by local{" "}
+          {day.clusterModel}
+          {day.clusterRamMb ? ` (${day.clusterRamMb} MB)` : ""}. Dropped{" "}
+          {day.droppedCount} items that did not fit a cluster. Stored{" "}
+          {day.storedAt} for {day.cacheKey}
+          {day.refreshedAt ? `; last refresh ${day.refreshedAt}` : ""}. Sample
+          scores are outlet priors plus a small article offset. Not AI ranked.
         </p>
-        {day ? (
-          <p>
-            {day.displayDate} · {day.timezone}. {day.articleCount} items from{" "}
-            {day.outletCount} outlets
-            {day.skippedOutlets.length
-              ? `. Skipped: ${day.skippedOutlets.map((s) => s.name).join(", ")}`
-              : ""}
-            .
-          </p>
-        ) : null}
+        {skipped ? <p>{skipped}</p> : null}
         <p className="colophon-name">NewsDiff</p>
       </footer>
     </div>
