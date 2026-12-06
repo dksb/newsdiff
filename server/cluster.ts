@@ -131,6 +131,18 @@ const BROAD = new Set([
   "healthcare",
   "population",
   "tragedy",
+  "arrested",
+  "arrest",
+  "murder",
+  "murdered",
+  "killing",
+  "killed",
+  "accused",
+  "hospitalised",
+  "hospitalized",
+  "collection",
+  "collections",
+  "boxoffice",
 ]);
 
 export function cleanTitle(title: string): string {
@@ -309,23 +321,62 @@ export type ClusterResult = {
 
 const MAX_LLM_ITEMS = 180;
 
+function overlapOutlets(items: RssItem[]): number[] {
+  const keysOf = items.map((item) => clusterKeys(item.title, item.title));
+  const keyOutlets = new Map<string, Set<string>>();
+  items.forEach((item, i) => {
+    for (const key of keysOf[i]) {
+      const set = keyOutlets.get(key) ?? new Set<string>();
+      set.add(item.outletId);
+      keyOutlets.set(key, set);
+    }
+  });
+  return keysOf.map((keys) => {
+    let n = 1;
+    for (const key of keys) {
+      n = Math.max(n, keyOutlets.get(key)?.size ?? 1);
+    }
+    return n;
+  });
+}
+
 function capItems(items: RssItem[]): RssItem[] {
   if (items.length <= MAX_LLM_ITEMS) return items;
-  const byOutlet = new Map<string, RssItem[]>();
-  for (const item of items) {
-    const list = byOutlet.get(item.outletId) ?? [];
-    list.push(item);
-    byOutlet.set(item.outletId, list);
-  }
-  const queues = [...byOutlet.values()];
+  const overlap = overlapOutlets(items);
+  const ranked = items
+    .map((item, i) => ({
+      item,
+      overlap: overlap[i],
+      dated: item.published ? 1 : 0,
+    }))
+    .sort((a, b) => b.overlap - a.overlap || b.dated - a.dated);
+
   const out: RssItem[] = [];
-  let i = 0;
-  while (out.length < MAX_LLM_ITEMS && queues.some((q) => q.length > 0)) {
-    const q = queues[i % queues.length];
-    const next = q.shift();
-    if (next) out.push(next);
-    i += 1;
-  }
+  const seen = new Set<RssItem>();
+  const take = (minOverlap: number) => {
+    const byOutlet = new Map<string, RssItem[]>();
+    for (const row of ranked) {
+      if (row.overlap < minOverlap || seen.has(row.item)) continue;
+      const list = byOutlet.get(row.item.outletId) ?? [];
+      list.push(row.item);
+      byOutlet.set(row.item.outletId, list);
+    }
+    const queues = [...byOutlet.values()];
+    let i = 0;
+    while (out.length < MAX_LLM_ITEMS && queues.some((q) => q.length > 0)) {
+      const q = queues[i % queues.length];
+      const next = q.shift();
+      if (next && !seen.has(next)) {
+        seen.add(next);
+        out.push(next);
+      }
+      i += 1;
+    }
+  };
+  take(5);
+  take(3);
+  take(2);
+  take(1);
   return out;
 }
 
@@ -395,6 +446,12 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
     if (b.items.length !== a.items.length) return b.items.length - a.items.length;
     return a.title.localeCompare(b.title);
   });
+  for (const cluster of coalesced) {
+    const n = new Set(cluster.items.map((item) => item.outletId)).size;
+    console.info(
+      `[newsdiff] cluster ${n} outlets${n >= 5 ? " SHOW" : " drop"} | ${cluster.title}`,
+    );
+  }
   const dropped =
     rawItems.length - coalesced.reduce((n, c) => n + c.items.length, 0);
   const ramMb = await runnerRamMb();
