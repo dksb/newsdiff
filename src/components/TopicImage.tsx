@@ -8,7 +8,7 @@ export function TopicImage({ topic }: { topic: RankedTopic }) {
   if (!showPhoto) {
     return (
       <div className="topic-fallback" aria-hidden="true">
-        <span>{topic.title}</span>
+        <span>{topic.kicker}</span>
       </div>
     );
   }

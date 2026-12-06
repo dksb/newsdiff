@@ -74,9 +74,12 @@ export function TopicRow({
           <span>{String(index + 1).padStart(2, "0")}</span>
           {topic.kicker}
         </p>
-        <h2 id={`${topic.id}-title`}>{topic.title}</h2>
-        <p className="dek">{topic.dek}</p>
-        <TopicImage topic={topic} />
+        <div className="topic-lede">
+          <TopicImage topic={topic} />
+          <h2 id={`${topic.id}-title`}>{topic.title}</h2>
+          {topic.snippet ? <p className="topic-snippet">{topic.snippet}</p> : null}
+          <p className="dek">{topic.dek}</p>
+        </div>
         <div className="topic-toolbar">
           <div className="axis">
             <span>Left leaning</span>

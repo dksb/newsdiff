@@ -23,21 +23,14 @@ export function ArticleCard({
           {article.score}
         </p>
       </header>
-      <h3 className="headline">
-        <a
-          href={article.url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {article.headline}
-        </a>
-      </h3>
       {article.snippet ? <p className="snippet">{article.snippet}</p> : null}
       <a
         className="read"
         href={article.url}
         target="_blank"
         rel="noopener noreferrer"
+        title={article.headline}
+        aria-label={`Read original at ${article.outlet.name}: ${article.headline}`}
       >
         Read at {article.outlet.name}
         <span aria-hidden="true"> ↗</span>

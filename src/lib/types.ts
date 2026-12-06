@@ -2,7 +2,9 @@ import type { Outlet, OutletId } from "../data/outlets";
 
 export type DayArticle = {
   outletId: OutletId;
+  /** Original outlet headline; used for the outbound link, not as topic copy. */
   headline: string;
+  /** Outlet feed snippet, cleaned. Shown on the card. */
   snippet: string;
   url: string;
   /** Tiny left/right nudge added to the outlet prior. Not model output. */
@@ -15,6 +17,8 @@ export type DayTopic = {
   id: string;
   kicker: string;
   title: string;
+  /** Neutral LLM blurb for the topic block. Not an outlet snippet. */
+  snippet: string;
   dek: string;
   imageUrl?: string;
   imageCredit?: string;
@@ -47,4 +51,13 @@ export type DayPayload = {
   topics: RankedTopic[];
   articleCount: number;
   outletCount: number;
+  clusterModel: string;
+  clusterRamMb: number;
+  droppedCount: number;
+  /** IST calendar date this payload was stored under. */
+  cacheKey: string;
+  /** When the clustered day was written to disk. */
+  storedAt: string;
+  /** When the 2-hour refresh last merged into this snapshot. */
+  refreshedAt?: string;
 };

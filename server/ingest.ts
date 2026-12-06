@@ -6,13 +6,14 @@ import type { DayArticle, DayPayload, DayTopic, SkippedOutlet } from "../src/lib
 import {
   cleanTitle,
   clusterId,
-  clusterItems,
   clusterKicker,
-  clusterTitle,
+  clusterWithLlm,
   isForeignStory,
   isJunkTitle,
   type Cluster,
 } from "./cluster";
+import { factHints, neutralTopicCopy } from "./rewrite";
+import { mergePayloads } from "./merge";
 import {
   extractOgImage,
   fetchText,
@@ -20,6 +21,7 @@ import {
   parseRss,
   type RssItem,
 } from "./rss";
+import { readStoredDay } from "./store";
 
 const MAX_TOPICS = 10;
 
@@ -91,21 +93,27 @@ function onePerOutlet(cluster: Cluster): RssItem[] {
   return [...byOutlet.values()];
 }
 
-function toArticle(item: RssItem): DayArticle {
-  const headline = cleanTitle(item.title);
+function feedSnippet(item: RssItem): string {
   let snippet = item.snippet.replace(/\s+/g, " ").trim();
   snippet = snippet.replace(/<[^>]*>/g, " ").replace(/<[^>]*$/g, " ");
   snippet = snippet.replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
   const cut = snippet.search(/[<&]/);
   if (cut >= 0) snippet = snippet.slice(0, cut).trim();
+  snippet = cleanTitle(snippet);
+  return snippet.slice(0, 280);
+}
+
+function toArticle(item: RssItem): DayArticle {
+  const headline = cleanTitle(item.title);
+  let snippet = feedSnippet(item);
   if (snippet.toLowerCase() === headline.toLowerCase()) snippet = "";
-  snippet = snippet.slice(0, 280);
+  if (snippet.length < 40) snippet = headline;
   return {
     outletId: item.outletId,
     headline,
     snippet,
     url: item.url,
-    articleOffset: articleOffset(headline, snippet),
+    articleOffset: articleOffset(headline, feedSnippet(item)),
     publishedAt: item.published?.toISOString(),
     imageUrl: item.imageUrl,
   };
@@ -142,32 +150,37 @@ async function topicImage(
 
 async function clusterToTopic(
   cluster: Cluster,
+  title: string,
   index: number,
   ogBudget: { left: number },
 ): Promise<DayTopic> {
   const unique = onePerOutlet(cluster);
-  const title = clusterTitle(unique);
   const articles = unique.map(toArticle);
+  const sources = unique.flatMap((item) => [
+    cleanTitle(item.title),
+    feedSnippet(item),
+  ]);
+  const copy = await neutralTopicCopy({
+    eventLabels: [title, ...unique.map((item) => cleanTitle(item.title)).slice(0, 5)],
+    hints: unique.flatMap((item) => factHints(`${item.title} ${item.snippet}`)),
+    sources,
+    fallbackTitle: title,
+    outletCount: articles.length,
+  });
   const image = await topicImage(articles, ogBudget);
   const dek = `${articles.length} outlet${articles.length === 1 ? "" : "s"} · sample scores, not AI ranked`;
   return {
-    id: clusterId(title, index),
-    kicker: clusterKicker(unique),
-    title,
+    id: clusterId(copy.title, index),
+    kicker: clusterKicker(copy.title),
+    title: copy.title,
+    snippet: copy.snippet,
     dek,
     ...image,
-    articles: articles.map((article) => ({
-      outletId: article.outletId,
-      headline: article.headline,
-      snippet: article.snippet,
-      url: article.url,
-      articleOffset: article.articleOffset,
-      publishedAt: article.publishedAt,
-    })),
+    articles,
   };
 }
 
-export async function buildDay(now = new Date()): Promise<DayPayload> {
+export async function snapshotDay(now = new Date()): Promise<DayPayload> {
   const isoDate = istTodayIso(now);
   const displayDate = istDisplayDate(now);
   const skippedOutlets: SkippedOutlet[] = [];
@@ -181,22 +194,19 @@ export async function buildDay(now = new Date()): Promise<DayPayload> {
     allItems.push(...result.items);
   }
 
-  const clusters = clusterItems(allItems)
-    .map(onePerOutlet)
-    .filter((c) => c.length > 0)
+  const grouped = await clusterWithLlm(allItems);
+  const picked = grouped.clusters
+    .map((c) => ({ title: c.title, items: onePerOutlet(c.items) }))
+    .filter((c) => c.items.length >= 2)
     .sort(
       (a, b) =>
-        b.length - a.length ||
-        b[0].title.localeCompare(a[0].title),
-    );
-
-  const multi = clusters.filter((c) => c.length >= 2);
-  const singles = clusters.filter((c) => c.length === 1);
-  const picked = [...multi, ...singles].slice(0, MAX_TOPICS);
+        b.items.length - a.items.length || a.title.localeCompare(b.title),
+    )
+    .slice(0, MAX_TOPICS);
   const ogBudget = { left: 8 };
   const topicsRaw: DayTopic[] = [];
   for (const [i, cluster] of picked.entries()) {
-    topicsRaw.push(await clusterToTopic(cluster, i, ogBudget));
+    topicsRaw.push(await clusterToTopic(cluster.items, cluster.title, i, ogBudget));
   }
   const ranked = topicsRaw
     .map(rankTopic)
@@ -209,11 +219,28 @@ export async function buildDay(now = new Date()): Promise<DayPayload> {
     displayDate,
     timezone: "IST",
     label: "Today",
-    standfirst: `Today’s English India coverage, clustered by headline overlap and laid out from left leaning to right leaning. Cards use sample scores — outlet prior plus a small article offset. Not AI ranked.`,
+    standfirst: `Today’s English India coverage, grouped locally with ${grouped.model}. Each topic has a dry title and blurb; cards keep that outlet’s own snippet. Sample scores are outlet prior plus a small article offset. Not AI ranked.`,
     fetchedAt: `${istStamp(now)} IST`,
     skippedOutlets,
     topics: ranked,
     articleCount: allItems.length,
     outletCount: used.size,
+    clusterModel: grouped.model,
+    clusterRamMb: grouped.ramMb,
+    droppedCount: grouped.dropped,
+    cacheKey: isoDate,
+    storedAt: `${istStamp(now)} IST`,
+    refreshedAt: `${istStamp(now)} IST`,
   };
+}
+
+export async function refreshDay(now = new Date()): Promise<DayPayload> {
+  const incoming = await snapshotDay(now);
+  const stored = readStoredDay(incoming.isoDate);
+  if (!stored) return incoming;
+  return mergePayloads(stored, incoming);
+}
+
+export async function buildDay(now = new Date()): Promise<DayPayload> {
+  return refreshDay(now);
 }

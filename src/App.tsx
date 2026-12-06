@@ -39,7 +39,8 @@ export default function App() {
             timezone: "IST",
             isoDate: "",
             displayDate: "IST",
-            standfirst: "Feeds could not be loaded. No invented articles.",
+            standfirst:
+              "Feeds could not be loaded. No invented articles.",
             fetchedAt: "",
           }}
           topics={[]}
@@ -61,13 +62,13 @@ export default function App() {
             isoDate: "",
             displayDate: "Loading IST day",
             standfirst:
-              "Fetching today’s English India coverage. Ordered by sample scores, not AI ranked.",
+              "Fetching today’s English India coverage and clustering locally. Topic titles are rewritten to stay dry; cards keep outlet snippets. Ordered by sample scores, not AI ranked.",
             fetchedAt: "",
           }}
           topics={[]}
         />
         <main id="topics" className="status-block">
-          <p>Fetching today’s IST feeds…</p>
+          <p>Fetching today’s IST feeds and clustering locally. This can take a minute…</p>
         </main>
       </div>
     );
@@ -95,8 +96,13 @@ export default function App() {
       <footer className="colophon">
         <p>
           {day.label} · {day.displayDate} · {day.timezone}. {day.articleCount}{" "}
-          items from {day.outletCount} outlets. Sample scores are outlet priors
-          plus a small article offset. Not AI ranked.
+          items from {day.outletCount} outlets. Topics grouped by local{" "}
+          {day.clusterModel}
+          {day.clusterRamMb ? ` (${day.clusterRamMb} MB)` : ""}. Dropped{" "}
+          {day.droppedCount} items that did not fit a cluster. Stored{" "}
+          {day.storedAt} for {day.cacheKey}
+          {day.refreshedAt ? `; last refresh ${day.refreshedAt}` : ""}. Sample
+          scores are outlet priors plus a small article offset. Not AI ranked.
         </p>
         {skipped ? <p>{skipped}</p> : null}
         <p className="colophon-name">NewsDiff</p>

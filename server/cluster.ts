@@ -1,4 +1,10 @@
 import type { RssItem } from "./rss";
+import {
+  clusterModelName,
+  ollamaJson,
+  runnerRamMb,
+  type JsonSchema,
+} from "./ollama";
 
 const STOP = new Set(
   `the a an and or of to in on for with from by as at is are was were be been being this that these those it its their his her they them you we our not no yes after over amid against between into than then also says said say before under out up down off just more most other onto upon across during without within about around such while where when who whom which what why how india indian govt government news live updates latest today sunday monday tuesday wednesday thursday friday saturday december january february march april after before`.split(
@@ -60,6 +66,59 @@ const BROAD = new Set([
   "elections",
   "leaders",
   "leader",
+  "modi",
+  "rahul",
+  "gandhi",
+  "stalin",
+  "mamata",
+  "yogi",
+  "kejriwal",
+  "shah",
+  "amit",
+  "bjp",
+  "controversy",
+  "statement",
+  "announced",
+  "highlights",
+  "question",
+  "questions",
+  "according",
+  "comments",
+  "comment",
+  "criticism",
+  "campaign",
+  "campaigns",
+  "launch",
+  "launches",
+  "launched",
+  "returns",
+  "return",
+  "support",
+  "supports",
+  "maharashtra",
+  "karnataka",
+  "gujarat",
+  "rajasthan",
+  "punjab",
+  "odisha",
+  "assam",
+  "bihar",
+  "haryana",
+  "jharkhand",
+  "uttar",
+  "pradesh",
+  "madhya",
+  "bengaluru",
+  "chennai",
+  "kolkata",
+  "hyderabad",
+  "alliance",
+  "alliances",
+  "denies",
+  "starting",
+  "started",
+  "starts",
+  "prayagraj",
 ]);
 
 export function cleanTitle(title: string): string {
@@ -89,76 +148,184 @@ function words(title: string): string[] {
     .filter((w) => w.length >= 4 && !STOP.has(w));
 }
 
-export function strongTokens(title: string): Set<string> {
-  return new Set(words(title).filter((w) => w.length >= 5 && !WEAK.has(w)));
+function eventTokens(title: string): Set<string> {
+  return new Set(words(title).filter((w) => !WEAK.has(w) && !BROAD.has(w)));
 }
 
-export function bigrams(title: string): Set<string> {
-  const w = words(title).filter((x) => !WEAK.has(x));
-  const out = new Set<string>();
-  for (let i = 0; i < w.length - 1; i++) out.add(`${w[i]} ${w[i + 1]}`);
-  return out;
-}
-
-function jaccard(a: Set<string>, b: Set<string>): number {
-  if (!a.size || !b.size) return 0;
-  let inter = 0;
-  for (const x of a) if (b.has(x)) inter += 1;
-  return inter / (a.size + b.size - inter);
-}
-
-export function sameStory(a: RssItem, b: RssItem): boolean {
-  const ta = strongTokens(a.title);
-  const tb = strongTokens(b.title);
-  const ba = bigrams(a.title);
-  const bb = bigrams(b.title);
-  let sharedBi = 0;
-  for (const x of ba) if (bb.has(x)) sharedBi += 1;
-  if (sharedBi >= 1) return true;
-  const shared: string[] = [];
-  for (const x of ta) if (tb.has(x)) shared.push(x);
-  if (shared.some((w) => w.length >= 8 && !BROAD.has(w))) return true;
-  if (
-    shared.length >= 2 &&
-    shared.some((w) => w.length >= 6 && !BROAD.has(w))
-  ) {
-    return true;
+export function clusterKeys(label: string, title: string): Set<string> {
+  const toks = [...eventTokens(`${label} ${title}`)];
+  const keys = new Set<string>();
+  for (const token of toks) {
+    if (token.length >= 8) keys.add(`t:${token}`);
   }
-  if (shared.length >= 1 && jaccard(ta, tb) >= 0.32) return true;
-  return false;
+  for (let i = 0; i < toks.length - 1; i++) {
+    keys.add(`b:${toks[i]} ${toks[i + 1]}`);
+  }
+  return keys;
+}
+
+export function keysFromText(...parts: string[]): Set<string> {
+  const keys = new Set<string>();
+  for (const part of parts) {
+    if (!part) continue;
+    for (const key of clusterKeys(part, part)) keys.add(key);
+  }
+  return keys;
+}
+
+function humanKey(key: string): string {
+  const raw = key.replace(/^[tb]:/, "");
+  return raw.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function isEnglishLabel(label: string): boolean {
+  if (!label.trim()) return false;
+  if (/[^\u0000-\u00ff]/.test(label)) return false;
+  return label.replace(/[^a-zA-Z]/g, "").length >= 6;
+}
+
+const LABEL_SCHEMA: JsonSchema = {
+  type: "object",
+  properties: { label: { type: "string" } },
+  required: ["label"],
+};
+
+async function eventLabel(headline: string): Promise<string> {
+  const fallback = cleanTitle(headline).slice(0, 80);
+  try {
+    const out = await ollamaJson<{ label: string }>(
+      `Write a 3-6 word English event label for this India news headline.
+Use only English letters. Name the specific incident, person, place, or bill.
+Never use a category like Politics, National, Sports, or News.
+Examples:
+Headline: Stalin writes to Centre on TN delimitation → {"label":"Tamil Nadu delimitation"}
+Headline: GRAP-3 back as Delhi AQI worsens → {"label":"Delhi GRAP air quality"}
+Headline: ${cleanTitle(headline)}
+Return JSON.`,
+      LABEL_SCHEMA,
+      { numPredict: 40, numCtx: 512, timeoutMs: 25_000 },
+    );
+    const label = String(out.label ?? "").replace(/\s+/g, " ").trim();
+    return isEnglishLabel(label) ? label.slice(0, 80) : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 export type Cluster = RssItem[];
 
-export function clusterItems(items: RssItem[]): Cluster[] {
-  const parent = items.map((_, i) => i);
-  const find = (i: number): number => {
-    while (parent[i] !== i) {
-      parent[i] = parent[parent[i]];
-      i = parent[i];
-    }
-    return i;
-  };
-  const unite = (a: number, b: number) => {
-    const ra = find(a);
-    const rb = find(b);
-    if (ra !== rb) parent[rb] = ra;
-  };
+export type LlmCluster = {
+  title: string;
+  items: RssItem[];
+};
 
+export type ClusterResult = {
+  clusters: LlmCluster[];
+  model: string;
+  dropped: number;
+  ramMb: number;
+};
+
+const MAX_LLM_ITEMS = 96;
+
+function capItems(items: RssItem[]): RssItem[] {
+  if (items.length <= MAX_LLM_ITEMS) return items;
+  const byOutlet = new Map<string, RssItem[]>();
+  for (const item of items) {
+    const list = byOutlet.get(item.outletId) ?? [];
+    list.push(item);
+    byOutlet.set(item.outletId, list);
+  }
+  const queues = [...byOutlet.values()];
+  const out: RssItem[] = [];
+  let i = 0;
+  while (out.length < MAX_LLM_ITEMS && queues.some((q) => q.length > 0)) {
+    const q = queues[i % queues.length];
+    const next = q.shift();
+    if (next) out.push(next);
+    i += 1;
+  }
+  return out;
+}
+
+export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult> {
+  const items = capItems(rawItems);
+  const labels = new Array<string>(items.length);
   for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      if (sameStory(items[i], items[j])) unite(i, j);
+    labels[i] = await eventLabel(items[i].title);
+    if ((i + 1) % 20 === 0 || i === items.length - 1) {
+      console.info(`[newsdiff] labeled ${i + 1}/${items.length} headlines`);
     }
   }
 
-  const groups = new Map<number, RssItem[]>();
+  const outletCount = (idxs: number[]) =>
+    new Set(idxs.map((i) => items[i].outletId)).size;
+
+  const inverted = new Map<string, number[]>();
   items.forEach((item, i) => {
-    const r = find(i);
-    const list = groups.get(r) ?? [];
-    list.push(item);
-    groups.set(r, list);
+    for (const key of clusterKeys(labels[i], item.title)) {
+      const list = inverted.get(key) ?? [];
+      list.push(i);
+      inverted.set(key, list);
+    }
   });
-  return [...groups.values()];
+
+  const candidates = [...inverted.entries()]
+    .map(([key, idxs]) => ({ key, idxs: [...new Set(idxs)] }))
+    .filter((g) => outletCount(g.idxs) >= 2)
+    .sort(
+      (a, b) =>
+        outletCount(b.idxs) - outletCount(a.idxs) ||
+        b.idxs.length - a.idxs.length,
+    );
+
+  const used = new Set<number>();
+  const clusters: LlmCluster[] = [];
+  for (const group of candidates) {
+    const available = group.idxs.filter((i) => !used.has(i));
+    if (outletCount(available) < 2) continue;
+    const uniqueIdx: number[] = [];
+    const seenOutlet = new Set<string>();
+    for (const i of available) {
+      if (seenOutlet.has(items[i].outletId)) continue;
+      seenOutlet.add(items[i].outletId);
+      uniqueIdx.push(i);
+      used.add(i);
+    }
+    if (uniqueIdx.length < 2) continue;
+    clusters.push({
+      title:
+        clusterTitleFromLabels(uniqueIdx.map((i) => labels[i])) ||
+        humanKey(group.key),
+      items: uniqueIdx.map((i) => items[i]),
+    });
+    if (clusters.length >= 10) break;
+  }
+
+  clusters.sort((a, b) => b.items.length - a.items.length || a.title.localeCompare(b.title));
+  const dropped =
+    rawItems.length - clusters.reduce((n, c) => n + c.items.length, 0);
+  const ramMb = await runnerRamMb();
+  return {
+    clusters: clusters.slice(0, 10),
+    model: clusterModelName(),
+    dropped,
+    ramMb,
+  };
+}
+
+function clusterTitleFromLabels(labels: string[]): string {
+  const counts = new Map<string, number>();
+  for (const label of labels) {
+    const key = label.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const best = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0];
+  if (best) {
+    const original = labels.find((l) => l.toLowerCase() === best[0]);
+    if (original) return original;
+  }
+  return labels[0] ?? "Topic";
 }
 
 function slugify(text: string): string {
@@ -169,36 +336,13 @@ function slugify(text: string): string {
     .slice(0, 48) || "topic";
 }
 
-export function clusterTitle(cluster: Cluster): string {
-  const counts = new Map<string, number>();
-  for (const item of cluster) {
-    for (const tok of strongTokens(item.title)) {
-      counts.set(tok, (counts.get(tok) ?? 0) + 1);
-    }
-  }
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  const scored = cluster
-    .map((item) => {
-      const t = cleanTitle(item.title);
-      const hit = top && t.toLowerCase().includes(top) ? 1 : 0;
-      return { t, hit, len: t.length };
-    })
-    .sort((a, b) => b.hit - a.hit || Math.abs(a.len - 78) - Math.abs(b.len - 78));
-  return scored[0]?.t ?? cleanTitle(cluster[0].title);
-}
-
 export function clusterId(title: string, index: number): string {
   return `${slugify(title) || "topic"}-${index + 1}`;
 }
 
-export function clusterKicker(cluster: Cluster): string {
-  const counts = new Map<string, number>();
-  for (const item of cluster) {
-    for (const tok of strongTokens(item.title)) {
-      counts.set(tok, (counts.get(tok) ?? 0) + 1);
-    }
-  }
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+export function clusterKicker(title: string): string {
+  const toks = [...eventTokens(title)].sort((a, b) => b.length - a.length);
+  const top = toks[0];
   if (!top) return "National";
   return top[0].toUpperCase() + top.slice(1);
 }
