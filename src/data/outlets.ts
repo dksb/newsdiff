@@ -9,7 +9,10 @@
  * |-----------------|------:|
  * | ThePrint        |     4 |
  * | The Wire        |    12 |
+ * | Newslaundry     |    14 |
  * | Scroll          |    18 |
+ * | The Quint       |    21 |
+ * | News Minute     |    25 |
  * | The Hindu       |    28 |
  * | The Telegraph   |    31 |
  * | Outlook         |    34 |
@@ -20,10 +23,13 @@
  * | New Indian Exp. |    47 |
  * | Mint            |    49 |
  * | ANI             |    51 |
+ * | Moneycontrol    |    52 |
  * | Times of India  |    54 |
+ * | Economic Times  |    56 |
  * | The Tribune     |    57 |
+ * | Free Press Jrnl |    59 |
  * | Hindustan Times |    60 |
- * | Firstpost       |    64 |
+ * | News9           |    66 |
  * | India Today     |    68 |
  * | News18          |    71 |
  * | Times Now       |    75 |
@@ -36,7 +42,10 @@
 export const OUTLET_IDS = [
   "theprint",
   "wire",
+  "newslaundry",
   "scroll",
+  "quint",
+  "newsminute",
   "hindu",
   "telegraph",
   "outlook",
@@ -47,10 +56,13 @@ export const OUTLET_IDS = [
   "newindianexpress",
   "mint",
   "ani",
+  "moneycontrol",
   "toi",
+  "economictimes",
   "tribune",
+  "fpj",
   "ht",
-  "firstpost",
+  "news9",
   "indiatoday",
   "news18",
   "timesnow",
@@ -106,6 +118,17 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:thewire.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
+  newslaundry: {
+    id: "newslaundry",
+    name: "Newslaundry",
+    prior: 14,
+    homepage: "https://www.newslaundry.com/",
+    pages: ["https://www.newslaundry.com/"],
+    feeds: [
+      "https://www.newslaundry.com/feed",
+      "https://news.google.com/rss/search?q=site:newslaundry.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
   scroll: {
     id: "scroll",
     name: "Scroll",
@@ -118,6 +141,35 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:scroll.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  quint: {
+    id: "quint",
+    name: "The Quint",
+    prior: 21,
+    homepage: "https://www.thequint.com/",
+    pages: [
+      "https://www.thequint.com/news/india",
+      "https://www.thequint.com/news/world",
+      "https://www.thequint.com/sports",
+    ],
+    feeds: [
+      "https://www.thequint.com/feed",
+      "https://news.google.com/rss/search?q=site:thequint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  newsminute: {
+    id: "newsminute",
+    name: "The News Minute",
+    prior: 25,
+    homepage: "https://www.thenewsminute.com/",
+    pages: [
+      "https://www.thenewsminute.com/",
+      "https://www.thenewsminute.com/news",
+      "https://www.thenewsminute.com/sports",
+    ],
+    feeds: [
+      "https://news.google.com/rss/search?q=site:thenewsminute.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
   hindu: {
@@ -180,6 +232,20 @@ export const OUTLETS: Record<OutletId, Outlet> = {
     feeds: [
       "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
       "https://timesofindia.indiatimes.com/rssfeedstopstories.cms",
+    ],
+  },
+  economictimes: {
+    id: "economictimes",
+    name: "Economic Times",
+    prior: 56,
+    homepage: "https://economictimes.indiatimes.com/",
+    pages: [
+      "https://economictimes.indiatimes.com/news/india",
+      "https://economictimes.indiatimes.com/news/international",
+      "https://economictimes.indiatimes.com/news/sports",
+    ],
+    feeds: [
+      "https://economictimes.indiatimes.com/rssfeedsdefault.cms",
     ],
   },
   ht: {
@@ -352,6 +418,20 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:aninews.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
+  moneycontrol: {
+    id: "moneycontrol",
+    name: "Moneycontrol",
+    prior: 52,
+    homepage: "https://www.moneycontrol.com/",
+    pages: [
+      "https://www.moneycontrol.com/news/india/",
+      "https://www.moneycontrol.com/news/world/",
+      "https://www.moneycontrol.com/news/sports/",
+    ],
+    feeds: [
+      "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
   tribune: {
     id: "tribune",
     name: "The Tribune",
@@ -366,18 +446,32 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.google.com/rss/search?q=site:tribuneindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
-  firstpost: {
-    id: "firstpost",
-    name: "Firstpost",
-    prior: 64,
-    homepage: "https://www.firstpost.com/",
+  fpj: {
+    id: "fpj",
+    name: "Free Press Journal",
+    prior: 59,
+    homepage: "https://www.freepressjournal.in/",
     pages: [
-      "https://www.firstpost.com/india/",
-      "https://www.firstpost.com/world/",
-      "https://www.firstpost.com/sports/",
+      "https://www.freepressjournal.in/india",
+      "https://www.freepressjournal.in/world",
+      "https://www.freepressjournal.in/sports",
     ],
     feeds: [
-      "https://news.google.com/rss/search?q=site:firstpost.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+      "https://news.google.com/rss/search?q=site:freepressjournal.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
+    ],
+  },
+  news9: {
+    id: "news9",
+    name: "News9",
+    prior: 66,
+    homepage: "https://www.news9live.com/",
+    pages: [
+      "https://www.news9live.com/india",
+      "https://www.news9live.com/world",
+      "https://www.news9live.com/sports",
+    ],
+    feeds: [
+      "https://news.google.com/rss/search?q=site:news9live.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
     ],
   },
   news18: {

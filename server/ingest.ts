@@ -108,7 +108,7 @@ function betterItem(a: RssItem, b: RssItem): boolean {
 async function fetchOutlet(
   id: OutletId,
   todayIso: string,
-): Promise<{ items: RssItem[]; skip?: SkippedOutlet }> {
+): Promise<{ items: RssItem[]; listingPagesHit: number; skip?: SkippedOutlet }> {
   const outlet = OUTLETS[id];
   let lastError = "";
 
@@ -141,6 +141,10 @@ async function fetchOutlet(
         : err instanceof Error
           ? err.message
           : "listing fetch failed";
+      if (isBlockedError(err)) {
+        console.info(`[newsdiff] ${outlet.name} listing 403/block — skip remaining pages`);
+        break;
+      }
     }
   }
 
@@ -152,7 +156,14 @@ async function fetchOutlet(
   htmlDated.forEach(add);
   htmlUndated.forEach(add);
 
-  if (listingPagesHit < outlet.pages.length || byUrl.size < 8) {
+  const listingSnippetHits = [...byUrl.values()].filter(
+    (item) => item.snippet.trim().length >= 40,
+  ).length;
+  if (
+    listingPagesHit < outlet.pages.length ||
+    byUrl.size < 8 ||
+    listingSnippetHits < Math.min(6, byUrl.size)
+  ) {
     for (const url of outlet.feeds) {
       try {
         const text = await fetchText(url, 8000);
@@ -170,21 +181,35 @@ async function fetchOutlet(
           : err instanceof Error
             ? err.message
             : "rss fetch failed";
+        if (isBlockedError(err)) {
+          console.info(`[newsdiff] ${outlet.name} RSS 403/block — skip remaining feeds`);
+          break;
+        }
       }
     }
   }
 
-  const seenTitle = new Set<string>();
-  const items = [...byUrl.values()].filter((item) => {
+  const byTitle = new Map<string, RssItem>();
+  for (const item of byUrl.values()) {
     const key = dedupeKey(item);
-    if (seenTitle.has(key)) return false;
-    seenTitle.add(key);
-    return true;
-  });
+    const prev = byTitle.get(key);
+    if (!prev) {
+      byTitle.set(key, item);
+      continue;
+    }
+    const winner = betterItem(prev, item) ? item : prev;
+    const loser = winner === item ? prev : item;
+    byTitle.set(key, mergeItem(winner, loser));
+  }
+  const items = [...byTitle.values()];
+  console.info(
+    `[newsdiff] ${outlet.name}: ${items.length} items (${listingPagesHit} listing page${listingPagesHit === 1 ? "" : "s"})`,
+  );
 
   if (!items.length) {
     return {
       items: [],
+      listingPagesHit,
       skip: {
         id,
         name: outlet.name,
@@ -192,7 +217,7 @@ async function fetchOutlet(
       },
     };
   }
-  return { items };
+  return { items, listingPagesHit };
 }
 
 function onePerOutlet(cluster: Cluster): RssItem[] {
@@ -290,8 +315,11 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
   const results = await Promise.all(
     OUTLET_LIST.map((outlet) => fetchOutlet(outlet.id, isoDate)),
   );
-  for (const result of results) {
+  const listingOk = new Set<OutletId>();
+  for (const [i, outlet] of OUTLET_LIST.entries()) {
+    const result = results[i];
     if (result.skip) skippedOutlets.push(result.skip);
+    if (result.listingPagesHit > 0) listingOk.add(outlet.id);
     allItems.push(...result.items);
   }
 
@@ -323,7 +351,7 @@ export async function snapshotDay(now = new Date()): Promise<DayPayload> {
     topicsRaw.map(rankTopic).filter((t) => t.articles.length > 0),
   );
   await fillArticleLeads(ranked.flatMap((topic) => topic.articles));
-  const shown = pruneBlockedOutlets(ranked, skippedOutlets);
+  const shown = pruneBlockedOutlets(ranked, skippedOutlets, listingOk);
 
   const used = new Set(shown.flatMap((t) => t.articles.map((a) => a.outletId)));
 
@@ -358,6 +386,7 @@ export async function refreshDay(now = new Date()): Promise<DayPayload> {
 function pruneBlockedOutlets(
   topics: RankedTopic[],
   skipped: SkippedOutlet[],
+  listingOk: Set<OutletId> = new Set(),
 ): RankedTopic[] {
   const byOutlet = new Map<OutletId, { empty: number; total: number }>();
   for (const topic of topics) {
@@ -370,6 +399,7 @@ function pruneBlockedOutlets(
   }
   const blocked = new Set<OutletId>();
   for (const [id, row] of byOutlet) {
+    if (listingOk.has(id)) continue;
     if (row.total > 0 && row.empty === row.total) {
       blocked.add(id);
       if (!skipped.some((skip) => skip.id === id)) {
@@ -404,7 +434,14 @@ function pruneBlockedOutlets(
 export async function refreshArticleLeads(day: DayPayload): Promise<DayPayload> {
   const skipped = [...day.skippedOutlets];
   await fillArticleLeads(day.topics.flatMap((topic) => topic.articles));
-  const topics = pruneBlockedOutlets(day.topics, skipped);
+  const listingOk = new Set(
+    day.topics.flatMap((topic) =>
+      topic.articles
+        .filter((article) => !isGoogleNewsUrl(article.url))
+        .map((article) => article.outletId),
+    ),
+  );
+  const topics = pruneBlockedOutlets(day.topics, skipped, listingOk);
   const used = new Set(topics.flatMap((topic) => topic.articles.map((a) => a.outletId)));
   const next = {
     ...day,
