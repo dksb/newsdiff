@@ -1,7 +1,7 @@
 /** Shown topics must have this many distinct outlets. */
 export const MIN_OUTLETS = 4;
 /** Keep at most this many topics after the coverage sort. */
-export const MAX_TOPICS = 10;
+export const MAX_TOPICS = 20;
 
 export function distinctOutletCount(
   articles: { outletId: string }[],
