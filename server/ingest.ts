@@ -11,7 +11,7 @@ import {
   isJunkTitle,
   type Cluster,
 } from "./cluster";
-import { factHints, neutralTopicCopy } from "./rewrite";
+import { neutralTopicCopy } from "./rewrite";
 import { fillArticleLeads } from "./lead";
 import { mergePayloads } from "./merge";
 import { isChallengePage, parseListing } from "./listing";
@@ -208,19 +208,16 @@ async function clusterToTopic(
 ): Promise<DayTopic> {
   const unique = onePerOutlet(cluster);
   const articles = unique.map(toArticle);
-  const sources = unique.flatMap((item) => [
-    cleanTitle(item.title),
-    feedSnippet(item),
-  ]);
+  const headlines = unique.map((item) => cleanTitle(item.title));
   const copy = await neutralTopicCopy({
-    eventLabels: [title, ...unique.map((item) => cleanTitle(item.title)).slice(0, 5)],
-    hints: unique.flatMap((item) => factHints(`${item.title} ${item.snippet}`)),
-    sources,
+    headlines,
     fallbackTitle: title,
     outletCount: articles.length,
   });
-  const copyWords = copy.title.split(" ").filter(Boolean);
-  if (copyWords.length < 5 || /^(india|national|opposition|politics|sports|world)\b/i.test(copy.title)) {
+  if (
+    copy.title.split(" ").filter(Boolean).length < 5 ||
+    /^(india|national|opposition|politics|sports|world)\b/i.test(copy.title)
+  ) {
     copy.title = title;
   }
   const image = await topicImage(articles, ogBudget);

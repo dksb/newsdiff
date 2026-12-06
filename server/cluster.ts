@@ -3,10 +3,9 @@ import {
   EMBED_MODEL,
   cosine,
   embedTexts,
-  ollamaJson,
   runnerRamMb,
-  type JsonSchema,
 } from "./ollama";
+import { majorityHeadline } from "./rewrite";
 
 const SOURCE_SUFFIX =
   /\s+[-–—|]\s+(NDTV|The Hindu|Indian Express|Times of India|Hindustan Times|India Today|Scroll\.in|TheWire\.in|The Wire|Republic World|ThePrint|OpIndia|Swarajya|India News|LiveMint|Mint|Deccan Herald|The New Indian Express|Firstpost|News18|Times Now|Outlook|The Tribune|ANI|The Federal|ABP Live|Organiser|The Telegraph).*$/i;
@@ -357,63 +356,12 @@ function completeLinkClusters(sim: number[][], n: number): number[][] {
   return members.filter((group) => group.length >= 2);
 }
 
-function clipHeadlinePhrase(raw: string, fallback: string): string {
-  let title = raw.replace(/\s+/g, " ").trim();
-  title = title.replace(/^["“]|["”]$/g, "");
-  let words = title.split(" ").filter(Boolean);
-  if (words.length > 14 && /[:–—]/.test(title)) {
-    title = title.split(/[:–—]/)[0].trim();
-    words = title.split(" ").filter(Boolean);
-  }
-  if (words.length > 14) words = words.slice(0, 14);
-  if (words.length < 5) {
-    const fb = fallback.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
-    return (fb.length > 14 ? fb.slice(0, 14) : fb).join(" ").slice(0, 110);
-  }
-  return words.join(" ").slice(0, 110);
-}
-
 function fallbackTitle(items: RssItem[]): string {
-  const titles = items
-    .map((item) => cleanTitle(item.title))
-    .filter(Boolean)
-    .sort((a, b) => a.length - b.length);
-  const mid = titles[Math.floor(titles.length / 2)] ?? items[0]?.title ?? "Topic";
-  return clipHeadlinePhrase(mid, mid);
+  return majorityHeadline(items.map((item) => cleanTitle(item.title)));
 }
 
 function itemKey(item: RssItem): string {
   return `${item.outletId}::${item.url}`;
-}
-
-const TITLE_SCHEMA: JsonSchema = {
-  type: "object",
-  properties: { title: { type: "string" } },
-  required: ["title"],
-};
-
-async function specificTitle(headlines: string[], fallback: string): Promise<string> {
-  const notes = headlines.slice(0, 6).map((h, i) => `${i + 1}. ${h}`).join("\n");
-  try {
-    const out = await ollamaJson<{ title: string }>(
-      `Write one specific English news headline (8 to 14 words) for this event.
-Name the people, place, bill, or incident. It must read like a headline, not a category.
-Never output a short tag such as Opposition, National, India, Sports, Politics, or Delimitation.
-Example: Opposition criticises short winter session
-Headlines:
-${notes}
-Return JSON {"title":"..."}`,
-      TITLE_SCHEMA,
-      { numPredict: 48, numCtx: 1024, timeoutMs: 25_000 },
-    );
-    const title = clipHeadlinePhrase(String(out.title ?? ""), fallback);
-    if (/^(india|national|opposition|politics|sports|world)\b/i.test(title)) {
-      return fallback;
-    }
-    return title;
-  } catch {
-    return fallback;
-  }
 }
 
 type Member = { item: RssItem; vec: number[] };
@@ -587,13 +535,11 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
   const titled: LlmCluster[] = [];
   for (const cluster of coalesced.slice(0, 12)) {
     const nOut = new Set(cluster.items.map((item) => item.outletId)).size;
-    const title = await specificTitle(
+    cluster.title = majorityHeadline(
       cluster.items.map((item) => cleanTitle(item.title)),
-      cluster.title,
     );
-    cluster.title = title;
     console.info(
-      `[newsdiff] cluster ${nOut} outlets${nOut >= 5 ? " SHOW" : " drop"} | ${title}`,
+      `[newsdiff] cluster ${nOut} outlets${nOut >= 5 ? " SHOW" : " drop"} | ${cluster.title}`,
     );
     titled.push(cluster);
   }

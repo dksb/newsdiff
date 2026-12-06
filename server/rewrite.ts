@@ -12,6 +12,12 @@ const COPY_SCHEMA: JsonSchema = {
   required: ["title", "snippet"],
 };
 
+const TITLE_STOP = new Set(
+  `the a an and or of to in on for with from by as at is are was were be been being this that these those it its their his her they them you we our not no after over amid against between into than then also says said say before under out up down off just more most other onto upon across during without within about around such while where when who whom which what why how after before despite amid`.split(
+    " ",
+  ),
+);
+
 function isEnglish(text: string, minLetters: number): boolean {
   if (!text.trim()) return false;
   if (/[^\u0000-\u00ff]/.test(text)) return false;
@@ -34,8 +40,8 @@ function ngrams(text: string, n: number): Set<string> {
 export function tooCloseToSource(generated: string, source: string): boolean {
   if (!generated.trim() || !source.trim()) return false;
   if (generated.trim().toLowerCase() === source.trim().toLowerCase()) return true;
-  const a = ngrams(generated, 6);
-  const b = ngrams(source, 6);
+  const a = ngrams(generated, 8);
+  const b = ngrams(source, 8);
   if (!a.size || !b.size) return false;
   for (const g of a) if (b.has(g)) return true;
   return false;
@@ -67,9 +73,179 @@ function tidy(text: string, max: number): string {
   return text.replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-function usableCopy(text: string, sources: string[], minLetters: number): boolean {
-  if (!isEnglish(text, minLetters) || LOADED.test(text)) return false;
-  return !sources.some((source) => tooCloseToSource(text, source));
+function partScore(part: string, headlines: string[]): number {
+  let score = 0;
+  for (const tok of distinctiveTokens(part)) {
+    const df = tokenDf(tok, headlines);
+    if (df >= 2) score += df;
+    if (/^[A-Z]/.test(part) || /[A-Z][a-z]{2,}/.test(part)) score += 1;
+  }
+  return score;
+}
+
+function clipHeadlinePhrase(raw: string, fallback: string, headlines: string[] = []): string {
+  let title = tidy(raw, 160);
+  title = title.replace(/^["“]|["”]$/g, "");
+  let words = title.split(" ").filter(Boolean);
+  if (words.length > 14 && /[:–—]/.test(title)) {
+    const parts = title
+      .split(/[:–—]/)
+      .map((part) => part.trim())
+      .filter((part) => part.split(" ").filter(Boolean).length >= 4);
+    const ranked = parts
+      .map((part) => ({ part, score: partScore(part, headlines.length ? headlines : [title]) }))
+      .sort((a, b) => b.score - a.score || a.part.length - b.part.length);
+    if (ranked[0]?.score) {
+      title = ranked[0].part;
+      words = title.split(" ").filter(Boolean);
+    }
+  }
+  if (words.length > 14) words = words.slice(0, 14);
+  const dangling = new Set("in as of for to be the a and or by at on".split(" "));
+  while (words.length >= 5 && dangling.has(words[words.length - 1].toLowerCase().replace(/[^a-z]/g, ""))) {
+    words.pop();
+  }
+  if (words.length < 5) {
+    const fb = tidy(fallback, 160).split(" ").filter(Boolean);
+    return (fb.length > 14 ? fb.slice(0, 14) : fb).join(" ").slice(0, 110);
+  }
+  return words.join(" ").slice(0, 110);
+}
+
+function distinctiveTokens(text: string): string[] {
+  return tidy(text, 400)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !TITLE_STOP.has(w));
+}
+
+function tokenDf(token: string, headlines: string[]): number {
+  const needle = token.toLowerCase();
+  const stem = needle.slice(0, Math.min(5, needle.length));
+  return headlines.filter((h) => {
+    const lower = h.toLowerCase();
+    if (lower.includes(needle)) return true;
+    return lower
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .some((w) => w.length >= 4 && (w.startsWith(stem) || needle.startsWith(w.slice(0, 5))));
+  }).length;
+}
+
+function numbersIn(text: string): string[] {
+  return text.match(/\b\d[\d,]*(?:\.\d+)?\b/g) ?? [];
+}
+
+function countOutcome(
+  headlines: string[],
+  pattern: RegExp,
+): number {
+  return headlines.filter((h) => pattern.test(h)).length;
+}
+
+/** If outlets disagree, forbid the stronger claim (draw beats win). */
+export function conservativeOutcome(headlines: string[]): {
+  forbid: RegExp;
+  prefer: string | null;
+} {
+  const draw = countOutcome(
+    headlines,
+    /\bdrawn\b|\bstalemate\b|\bdraw\b(?!\s+from)/i,
+  );
+  const win = countOutcome(
+    headlines,
+    /\bwon\b|\bvictory\b|\bclinches?\b|\bcrowned\b|\bwins\b/i,
+  );
+  if (draw > win) {
+    return {
+      forbid: /\b(wins?|won|winning|victory|clinches?|crowned|retain(?:s|ed)?)\b/i,
+      prefer: "draw",
+    };
+  }
+  return { forbid: /$^/, prefer: null };
+}
+
+export function copyAgreesWithHeadlines(
+  text: string,
+  headlines: string[],
+): boolean {
+  if (!text.trim() || !headlines.length) return false;
+  const n = headlines.length;
+  const toks = distinctiveTokens(text);
+  if (toks.length < 3) return false;
+  const rareMax = n >= 5 ? 1 : 0;
+  const commonNeed = Math.max(2, Math.ceil(n / 3));
+  let common = 0;
+  let rare = 0;
+  for (const tok of toks) {
+    const df = tokenDf(tok, headlines);
+    if (df === 0) return false;
+    if (df >= commonNeed) common += 1;
+    else if (df <= rareMax) rare += 1;
+  }
+  if (!common) return false;
+  if (rare > common) return false;
+  const numberNeed = Math.max(n >= 5 ? 2 : 1, Math.ceil(n / 3));
+  for (const num of numbersIn(text)) {
+    const df = headlines.filter((h) => h.includes(num)).length;
+    if (df < numberNeed) return false;
+  }
+  const outcome = conservativeOutcome(headlines);
+  if (outcome.forbid.test(text) && outcome.prefer) return false;
+  return true;
+}
+
+/** Lexical centroid: the headline that shares the most tokens with the rest. */
+export function majorityHeadline(headlines: string[]): string {
+  const cleaned = headlines.map((h) => tidy(h, 180)).filter(Boolean);
+  if (!cleaned.length) return "Topic";
+  if (cleaned.length === 1) return clipHeadlinePhrase(cleaned[0], cleaned[0], cleaned);
+  let best = cleaned[0];
+  let bestScore = -1;
+  for (const candidate of cleaned) {
+    const toks = new Set(distinctiveTokens(candidate));
+    let score = 0;
+    for (const tok of toks) {
+      const df = tokenDf(tok, cleaned);
+      if (df >= 2) score += df;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = candidate;
+    }
+  }
+  return clipHeadlinePhrase(best, best, cleaned);
+}
+
+function unsupportedProperNames(text: string, headlines: string[]): boolean {
+  const names = text.match(/\b[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,}){0,3}\b/g) ?? [];
+  for (const name of names) {
+    const parts = distinctiveTokens(name);
+    if (!parts.length) continue;
+    if (parts.every((part) => tokenDf(part, headlines) === 0)) return true;
+  }
+  return false;
+}
+
+function usableSnippet(text: string, headlines: string[]): boolean {
+  if (!isEnglish(text, 24) || LOADED.test(text)) return false;
+  if (headlines.some((h) => tooCloseToSource(text, h))) return false;
+  if (unsupportedProperNames(text, headlines)) return false;
+  const n = headlines.length;
+  const commonNeed = Math.max(2, Math.ceil(n / 3));
+  const common = distinctiveTokens(text).filter(
+    (tok) => tokenDf(tok, headlines) >= commonNeed,
+  );
+  if (common.length < 2) return false;
+  const outcome = conservativeOutcome(headlines);
+  if (outcome.forbid.test(text) && outcome.prefer) return false;
+  const numberNeed = Math.max(n >= 5 ? 2 : 1, Math.ceil(n / 3));
+  for (const num of numbersIn(text)) {
+    const df = headlines.filter((h) => h.includes(num)).length;
+    if (df < numberNeed) return false;
+  }
+  return true;
 }
 
 export type TopicCopy = {
@@ -78,44 +254,50 @@ export type TopicCopy = {
 };
 
 export async function neutralTopicCopy(input: {
-  eventLabels: string[];
-  hints: string[];
-  sources: string[];
+  headlines: string[];
   fallbackTitle: string;
   outletCount: number;
 }): Promise<TopicCopy> {
-  const labels = [
-    ...new Set(input.eventLabels.map((l) => l.trim()).filter(Boolean)),
-  ].slice(0, 8);
-  const facts = [...new Set(input.hints)].slice(0, 14).join(", ");
+  const headlines = [...new Set(input.headlines.map((h) => tidy(h, 180)).filter(Boolean))];
+  const fallbackTitle = copyAgreesWithHeadlines(input.fallbackTitle, headlines)
+    ? clipHeadlinePhrase(input.fallbackTitle, majorityHeadline(headlines), headlines)
+    : majorityHeadline(headlines);
   const fallback: TopicCopy = {
-    title: tidy(input.fallbackTitle, 110),
+    title: fallbackTitle,
     snippet: `${input.outletCount} outlets report on this event today. Card text is each outlet’s own wording.`,
   };
+  const notes = headlines.map((h, i) => `${i + 1}. ${h}`).join("\n");
+  const outcome = conservativeOutcome(headlines);
+  const conservativeLine = outcome.prefer
+    ? `Headlines disagree on the result. Use the conservative claim only: ${outcome.prefer}. Do not say win, won, victory, or retain.`
+    : `Do not add an outcome, tally, year, or office that is missing from most headlines.`;
   try {
     const out = await ollamaJson<TopicCopy>(
-      `Write politically neutral English copy for one India news topic.
+      `Write politically neutral English copy for one news topic using EVERY headline below.
+The title and snippet must describe the MAJORITY event — what most headlines are about.
+Ignore outlier headlines that are a different story.
 Return JSON with:
-- title: 8 to 14 words, a specific headline-like phrase (example: Opposition criticises short winter session)
-- snippet: exactly two dry factual sentences summarizing the event, not any outlet’s take
-Rules: no praise, blame, or loaded words (slam, assault, controversy, crisis, shocking).
-Never a category or tag such as Opposition, National, India, Sports, Politics, or Delimitation.
-Do not copy phrases from the notes. The snippet must not reuse any outlet headline or snippet.
-Event labels: ${labels.join("; ") || input.fallbackTitle}
-Fact hints: ${facts || input.fallbackTitle}
+- title: 8 to 14 words, a specific headline-like phrase
+- snippet: exactly two dry factual sentences
+Rules:
+- Use only facts supported by a majority of the headlines. No extra people, scores, years, or offices.
+- ${conservativeLine}
+- Never a category tag such as Opposition, National, India, Sports, Politics, or Delimitation.
+- Do not copy one outlet’s wording.
+Headlines:
+${notes}
 Return JSON.`,
       COPY_SCHEMA,
-      { numPredict: 140, numCtx: 1024, timeoutMs: 30_000 },
+      { numPredict: 160, numCtx: 3072, timeoutMs: 35_000 },
     );
-    const title = tidy(String(out.title ?? ""), 110);
+    const title = clipHeadlinePhrase(String(out.title ?? ""), fallback.title, headlines);
     const snippet = tidy(String(out.snippet ?? ""), 360);
+    if (/^(india|national|opposition|politics|sports|world)\b/i.test(title)) {
+      return fallback;
+    }
     return {
-      title: usableCopy(title, [...input.sources, ...labels], 12)
-        ? title
-        : fallback.title,
-      snippet: usableCopy(snippet, input.sources, 24)
-        ? snippet
-        : fallback.snippet,
+      title: copyAgreesWithHeadlines(title, headlines) ? title : fallback.title,
+      snippet: usableSnippet(snippet, headlines) ? snippet : fallback.snippet,
     };
   } catch {
     return fallback;
