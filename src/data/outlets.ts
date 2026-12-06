@@ -81,7 +81,7 @@ export type Outlet = {
   /** 0–100 left-to-right prior. Large weight in sampleScore(). */
   prior: number;
   homepage: string;
-  /** India, World, and Sports listing pages. HTML ingest is primary. */
+  /** India, World, Sports, Business, and Entertainment listing pages. HTML ingest is primary. */
   pages: string[];
   /** Public RSS URLs used only if listing HTML yields nothing. */
   feeds: string[];
@@ -97,6 +97,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://theprint.in/india/",
       "https://theprint.in/world/",
       "https://theprint.in/sport/",
+      "https://theprint.in/business/",
+      "https://theprint.in/entertainment/",
     ],
     feeds: [
       "https://theprint.in/category/india/feed/",
@@ -138,6 +140,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://scroll.in/latest/",
       "https://scroll.in/global",
       "https://scroll.in/tag/sports",
+      "https://scroll.in/category/76/business-and-economy",
+      "https://scroll.in/category/77/culture",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:scroll.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -152,6 +156,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.thequint.com/news/india",
       "https://www.thequint.com/news/world",
       "https://www.thequint.com/sports",
+      "https://www.thequint.com/news/business",
+      "https://www.thequint.com/entertainment",
     ],
     feeds: [
       "https://www.thequint.com/feed",
@@ -167,6 +173,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.thenewsminute.com/",
       "https://www.thenewsminute.com/news",
       "https://www.thenewsminute.com/sports",
+      "https://www.thenewsminute.com/business",
+      "https://www.thenewsminute.com/flix",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:thenewsminute.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -181,11 +189,15 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.thehindu.com/news/national/",
       "https://www.thehindu.com/news/international/",
       "https://www.thehindu.com/sport/",
+      "https://www.thehindu.com/business/",
+      "https://www.thehindu.com/entertainment/",
     ],
     feeds: [
       "https://www.thehindu.com/news/national/feeder/default.rss",
       "https://www.thehindu.com/news/international/feeder/default.rss",
       "https://www.thehindu.com/sport/feeder/default.rss",
+      "https://www.thehindu.com/business/feeder/default.rss",
+      "https://www.thehindu.com/entertainment/feeder/default.rss",
     ],
   },
   indianexpress: {
@@ -197,11 +209,15 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://indianexpress.com/section/india/",
       "https://indianexpress.com/section/world/",
       "https://indianexpress.com/section/sports/",
+      "https://indianexpress.com/section/business/",
+      "https://indianexpress.com/section/entertainment/",
     ],
     feeds: [
       "https://indianexpress.com/section/india/feed/",
       "https://indianexpress.com/section/world/feed/",
       "https://indianexpress.com/section/sports/feed/",
+      "https://indianexpress.com/section/business/feed/",
+      "https://indianexpress.com/section/entertainment/feed/",
     ],
   },
   ndtv: {
@@ -228,6 +244,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://timesofindia.indiatimes.com/india",
       "https://timesofindia.indiatimes.com/world",
       "https://timesofindia.indiatimes.com/sports",
+      "https://timesofindia.indiatimes.com/business",
+      "https://timesofindia.indiatimes.com/entertainment",
     ],
     feeds: [
       "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms",
@@ -243,6 +261,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://economictimes.indiatimes.com/news/india",
       "https://economictimes.indiatimes.com/news/international",
       "https://economictimes.indiatimes.com/news/sports",
+      "https://economictimes.indiatimes.com/markets",
+      "https://economictimes.indiatimes.com/magazines/panache/entertainment",
     ],
     feeds: [
       "https://economictimes.indiatimes.com/rssfeedsdefault.cms",
@@ -271,6 +291,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.indiatoday.in/india",
       "https://www.indiatoday.in/world",
       "https://www.indiatoday.in/sports",
+      "https://www.indiatoday.in/business",
+      "https://www.indiatoday.in/entertainment",
     ],
     feeds: [
       "https://www.indiatoday.in/rss/1206578",
@@ -286,6 +308,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.republicworld.com/india",
       "https://www.republicworld.com/world-news",
       "https://www.republicworld.com/sports",
+      "https://www.republicworld.com/business",
+      "https://www.republicworld.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:republicworld.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -315,6 +339,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://swarajyamag.com/section/news-headlines",
       "https://swarajyamag.com/section/world",
       "https://swarajyamag.com/section/sports",
+      "https://swarajyamag.com/section/economy",
+      "https://swarajyamag.com/section/culture",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:swarajyamag.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -343,6 +369,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.outlookindia.com/national",
       "https://www.outlookindia.com/international",
       "https://www.outlookindia.com/sports",
+      "https://www.outlookindia.com/business",
+      "https://www.outlookindia.com/art-entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:outlookindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -357,6 +385,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://thefederal.com/category/states",
       "https://thefederal.com/category/international",
       "https://thefederal.com/category/sports",
+      "https://thefederal.com/category/business",
+      "https://thefederal.com/category/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:thefederal.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -371,6 +401,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.deccanherald.com/india",
       "https://www.deccanherald.com/world",
       "https://www.deccanherald.com/sports",
+      "https://www.deccanherald.com/business",
+      "https://www.deccanherald.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:deccanherald.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -385,6 +417,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.newindianexpress.com/nation",
       "https://www.newindianexpress.com/world",
       "https://www.newindianexpress.com/sport",
+      "https://www.newindianexpress.com/business",
+      "https://www.newindianexpress.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:newindianexpress.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -399,6 +433,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.livemint.com/news/india",
       "https://www.livemint.com/news/world",
       "https://www.livemint.com/sports",
+      "https://www.livemint.com/companies",
+      "https://www.livemint.com/mint-lounge",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:livemint.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -413,6 +449,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.aninews.in/category/national/",
       "https://www.aninews.in/category/world/",
       "https://www.aninews.in/category/sports/",
+      "https://www.aninews.in/category/business/",
+      "https://www.aninews.in/category/entertainment/",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:aninews.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -427,6 +465,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.moneycontrol.com/news/india/",
       "https://www.moneycontrol.com/news/world/",
       "https://www.moneycontrol.com/news/sports/",
+      "https://www.moneycontrol.com/news/business/",
+      "https://www.moneycontrol.com/news/trends/entertainment/",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:moneycontrol.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -441,6 +481,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.tribuneindia.com/news/india",
       "https://www.tribuneindia.com/news/world",
       "https://www.tribuneindia.com/news/sports",
+      "https://www.tribuneindia.com/news/business",
+      "https://www.tribuneindia.com/news/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:tribuneindia.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -455,6 +497,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.freepressjournal.in/india",
       "https://www.freepressjournal.in/world",
       "https://www.freepressjournal.in/sports",
+      "https://www.freepressjournal.in/business",
+      "https://www.freepressjournal.in/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:freepressjournal.in+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -469,6 +513,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.news9live.com/india",
       "https://www.news9live.com/world",
       "https://www.news9live.com/sports",
+      "https://www.news9live.com/business",
+      "https://www.news9live.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:news9live.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -497,6 +543,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://www.timesnownews.com/india",
       "https://www.timesnownews.com/world",
       "https://www.timesnownews.com/sports",
+      "https://www.timesnownews.com/business-economy",
+      "https://www.timesnownews.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:timesnownews.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
@@ -511,6 +559,8 @@ export const OUTLETS: Record<OutletId, Outlet> = {
       "https://news.abplive.com/news/india",
       "https://news.abplive.com/news/world",
       "https://news.abplive.com/sports",
+      "https://news.abplive.com/business",
+      "https://news.abplive.com/entertainment",
     ],
     feeds: [
       "https://news.google.com/rss/search?q=site:news.abplive.com+when:1d&hl=en-IN&gl=IN&ceid=IN:en",
