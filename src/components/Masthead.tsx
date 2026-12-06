@@ -1,28 +1,39 @@
-import { SAMPLE_DAY, type SampleTopic } from "../data/sample-day";
+import type { DayPayload, RankedTopic } from "../lib/types";
 
-export function Masthead({ topics }: { topics: SampleTopic[] }) {
+export function Masthead({
+  day,
+  topics,
+}: {
+  day: Pick<
+    DayPayload,
+    "label" | "timezone" | "isoDate" | "displayDate" | "standfirst" | "fetchedAt"
+  >;
+  topics: RankedTopic[];
+}) {
   return (
     <header className="masthead">
       <a className="skip" href="#topics">
         Skip to topics
       </a>
       <div className="masthead-meta">
-        <span>Vol. 1 · No. 1</span>
-        <span className="masthead-dot" aria-hidden="true">
-          ·
-        </span>
-        <span>
-          {SAMPLE_DAY.label} · {SAMPLE_DAY.timezone}
-        </span>
+        <span>{day.label} · {day.timezone}</span>
+        {day.fetchedAt ? (
+          <>
+            <span className="masthead-dot" aria-hidden="true">
+              ·
+            </span>
+            <span>Fetched {day.fetchedAt}</span>
+          </>
+        ) : null}
       </div>
       <p className="wordmark">
         News<span>Diff</span>
       </p>
       <p className="tagline">India’s news, left to right</p>
-      <time className="edition-date" dateTime={SAMPLE_DAY.isoDate}>
-        {SAMPLE_DAY.label} · {SAMPLE_DAY.displayDate} · {SAMPLE_DAY.timezone}
+      <time className="edition-date" dateTime={day.isoDate}>
+        {day.label} · {day.displayDate} · {day.timezone}
       </time>
-      <p className="standfirst">{SAMPLE_DAY.standfirst}</p>
+      <p className="standfirst">{day.standfirst}</p>
       <p className="score-note">
         Ordered by <strong>sample scores</strong>, not AI ranked.
       </p>

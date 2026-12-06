@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RankedTopic } from "../lib/rank";
+import type { RankedTopic } from "../lib/types";
 import { ArticleCard } from "./ArticleCard";
+import { TopicImage } from "./TopicImage";
 
 export function TopicRow({
   topic,
@@ -12,10 +13,33 @@ export function TopicRow({
   const scroller = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(true);
+  const [focusIdx, setFocusIdx] = useState(0);
 
-  const updateNudges = useCallback(() => {
+  const updateFromScroll = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
+    const cards = Array.from(el.children) as HTMLElement[];
+    if (!cards.length) return;
+    const atStart = el.scrollLeft <= 8;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
+    if (atEnd && !atStart) {
+      setFocusIdx(cards.length - 1);
+    } else if (atStart) {
+      setFocusIdx(0);
+    } else {
+      const pad = Number.parseFloat(getComputedStyle(el).paddingLeft) || 0;
+      const origin = el.scrollLeft + pad;
+      let best = 0;
+      let bestDist = Number.POSITIVE_INFINITY;
+      cards.forEach((card, i) => {
+        const dist = Math.abs(card.offsetLeft - origin);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = i;
+        }
+      });
+      setFocusIdx(best);
+    }
     setCanLeft(el.scrollLeft > 8);
     setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
   }, []);
@@ -23,15 +47,15 @@ export function TopicRow({
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    updateNudges();
-    el.addEventListener("scroll", updateNudges, { passive: true });
-    const ro = new ResizeObserver(updateNudges);
+    updateFromScroll();
+    el.addEventListener("scroll", updateFromScroll, { passive: true });
+    const ro = new ResizeObserver(updateFromScroll);
     ro.observe(el);
     return () => {
-      el.removeEventListener("scroll", updateNudges);
+      el.removeEventListener("scroll", updateFromScroll);
       ro.disconnect();
     };
-  }, [updateNudges]);
+  }, [updateFromScroll, topic.articles.length]);
 
   function scroll(direction: number) {
     scroller.current?.scrollBy({
@@ -39,6 +63,9 @@ export function TopicRow({
       behavior: "smooth",
     });
   }
+
+  const focused = topic.articles[focusIdx] ?? topic.articles[0];
+  const score = focused?.score ?? 0;
 
   return (
     <section className="topic" id={topic.id} aria-labelledby={`${topic.id}-title`}>
@@ -49,11 +76,18 @@ export function TopicRow({
         </p>
         <h2 id={`${topic.id}-title`}>{topic.title}</h2>
         <p className="dek">{topic.dek}</p>
+        <TopicImage topic={topic} />
         <div className="topic-toolbar">
-          <div className="axis" aria-hidden="true">
-            <span>More liberal</span>
-            <span className="axis-line" />
-            <span>More conservative</span>
+          <div className="axis">
+            <span>Left leaning</span>
+            <span className="axis-line">
+              <span
+                className="axis-marker"
+                style={{ left: `${score}%` }}
+                title={`Sample score ${score}`}
+              />
+            </span>
+            <span>Right leaning</span>
           </div>
           <div className="nudges">
             <button
@@ -61,7 +95,7 @@ export function TopicRow({
               className="nudge"
               onClick={() => scroll(-1)}
               disabled={!canLeft}
-              aria-label={`Scroll ${topic.kicker} toward more liberal coverage`}
+              aria-label={`Scroll ${topic.kicker} toward left-leaning coverage`}
             >
               ‹
             </button>
@@ -70,12 +104,16 @@ export function TopicRow({
               className="nudge"
               onClick={() => scroll(1)}
               disabled={!canRight}
-              aria-label={`Scroll ${topic.kicker} toward more conservative coverage`}
+              aria-label={`Scroll ${topic.kicker} toward right-leaning coverage`}
             >
               ›
             </button>
           </div>
         </div>
+        <p className="visually-hidden">
+          Focused card: {focused?.outlet.name ?? "—"}. Sample score {score} of
+          100, left to right.
+        </p>
       </div>
 
       <div className="carousel-wrap">
@@ -84,12 +122,13 @@ export function TopicRow({
           ref={scroller}
           tabIndex={0}
           role="region"
-          aria-label={`${topic.kicker} coverage, liberal to conservative`}
+          aria-label={`${topic.kicker} coverage, left leaning to right leaning`}
         >
-          {topic.articles.map((article) => (
+          {topic.articles.map((article, i) => (
             <ArticleCard
-              key={`${topic.id}-${article.outletId}`}
+              key={`${topic.id}-${article.outletId}-${article.url}`}
               article={article}
+              focused={i === focusIdx}
             />
           ))}
         </div>

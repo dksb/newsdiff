@@ -1,33 +1,18 @@
-import { OUTLETS, type Outlet, type OutletId } from "../data/outlets";
-import type { SampleArticle, SampleTopic } from "../data/sample-day";
+import { OUTLETS, type OutletId } from "../data/outlets";
+import type { DayTopic, RankedArticle, RankedTopic } from "./types";
 
 /**
- * Sample score for a card:
- *   clamp(outletPrior + articleOffset, 0, 100)
+ * sampleScore = clamp(outletPrior + articleOffset, 0, 100)
  *
- * Outlet prior carries almost all of the left-to-right placement.
- * articleOffset is a tiny integer baked into the fixture (about −8…+8) so
- * neighbouring cards can swap without copying the outlet list.
- *
- * No model is bundled or called. Live ingest, later, can cluster topics by
- * headline/URL/entity overlap with rules first; only then consider a local
- * lightweight LLM if rules cannot separate stories.
+ * Outlet prior is the large weight (ThePrint far left, Swarajya far right).
+ * articleOffset is a tiny integer from rules on the headline, not a model.
  */
-export function sampleScore(outletPrior: number, articleOffset: number): number {
-  return Math.min(100, Math.max(0, outletPrior + articleOffset));
+export function sampleScore(outletPrior: number, offset: number): number {
+  return Math.min(100, Math.max(0, outletPrior + offset));
 }
 
-export type RankedArticle = SampleArticle & {
-  outlet: Outlet;
-  score: number;
-};
-
-export type RankedTopic = Omit<SampleTopic, "articles"> & {
-  articles: RankedArticle[];
-};
-
-export function rankTopic(topic: SampleTopic): RankedTopic {
-  const articles = topic.articles
+export function rankTopic(topic: DayTopic): RankedTopic {
+  const articles: RankedArticle[] = topic.articles
     .map((article) => {
       const outlet = OUTLETS[article.outletId as OutletId];
       return {
