@@ -71,13 +71,12 @@ export function TopicRow({
   return (
     <section className="topic" id={topic.id} aria-labelledby={`${topic.id}-title`}>
       <div className="topic-head">
-        <p className="kicker">
-          <span>{String(index + 1).padStart(2, "0")}</span>
-          {topic.kicker}
-        </p>
         <div className="topic-lede">
           <TopicImage topic={topic} />
-          <h2 id={`${topic.id}-title`}>{topic.title}</h2>
+          <h2 id={`${topic.id}-title`}>
+            <span className="topic-num">{String(index + 1).padStart(2, "0")}</span>
+            {topic.title}
+          </h2>
           {topic.snippet ? <p className="topic-snippet">{topic.snippet}</p> : null}
           <p className="dek">{topic.dek}</p>
         </div>
@@ -99,7 +98,7 @@ export function TopicRow({
               className="nudge"
               onClick={() => scroll(-1)}
               disabled={!canLeft}
-              aria-label={`Scroll ${topic.kicker} toward left-leaning coverage`}
+              aria-label={`Scroll ${topic.title} toward left-leaning coverage`}
             >
               ‹
             </button>
@@ -108,7 +107,7 @@ export function TopicRow({
               className="nudge"
               onClick={() => scroll(1)}
               disabled={!canRight}
-              aria-label={`Scroll ${topic.kicker} toward right-leaning coverage`}
+              aria-label={`Scroll ${topic.title} toward right-leaning coverage`}
             >
               ›
             </button>
@@ -126,7 +125,7 @@ export function TopicRow({
           ref={scroller}
           tabIndex={0}
           role="region"
-          aria-label={`${topic.kicker} coverage, left leaning to right leaning`}
+          aria-label={`${topic.title} coverage, left leaning to right leaning`}
         >
           {topic.articles.map((article, i) => (
             <ArticleCard

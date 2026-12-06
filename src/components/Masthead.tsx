@@ -42,7 +42,7 @@ export function Masthead({
         {topics.map((topic, index) => (
           <a key={topic.id} href={`#${topic.id}`}>
             <span className="desk-num">{String(index + 1).padStart(2, "0")}</span>
-            {topic.kicker}
+            {topic.title}
           </a>
         ))}
       </nav>
