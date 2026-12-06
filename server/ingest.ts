@@ -14,6 +14,7 @@ import {
 } from "./cluster";
 import { factHints, neutralTopicCopy } from "./rewrite";
 import { mergePayloads } from "./merge";
+import { isChallengePage, parseListing } from "./listing";
 import {
   extractOgImage,
   fetchText,
@@ -33,38 +34,113 @@ function dedupeKey(item: RssItem): string {
   return `${item.outletId}::${cleanTitle(item.title).toLowerCase().slice(0, 90)}`;
 }
 
+function usableItem(item: RssItem, todayIso: string, allowUndated: boolean): boolean {
+  if (isJunkTitle(item.title) || isForeignStory(item.title)) return false;
+  if (item.published) return isTodayIst(item.published, todayIso);
+  return allowUndated;
+}
+
+function looksSlugTitle(title: string): boolean {
+  const letters = title.replace(/[^A-Za-z]/g, "");
+  return letters.length >= 16 && title === title.toLowerCase();
+}
+
+function polishTitle(title: string): string {
+  const trimmed = title.replace(/\s+/g, " ").trim();
+  if (!looksSlugTitle(trimmed)) return trimmed;
+  return trimmed.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+function polishItem(item: RssItem): RssItem {
+  return { ...item, title: polishTitle(item.title) };
+}
+
+function itemKey(item: RssItem): string {
+  return `${item.outletId}::${item.url.split("?")[0]}`;
+}
+
+function mergeItem(prev: RssItem | undefined, next: RssItem): RssItem {
+  if (!prev) return polishItem(next);
+  const a = polishItem(prev);
+  const b = polishItem(next);
+  const title =
+    looksSlugTitle(a.title) && !looksSlugTitle(b.title) ? b.title : a.title;
+  return {
+    ...a,
+    title,
+    snippet: a.snippet.length >= 40 ? a.snippet : b.snippet || a.snippet,
+    imageUrl: a.imageUrl || b.imageUrl,
+    published: a.published || b.published,
+  };
+}
+
 async function fetchOutlet(
   id: OutletId,
   todayIso: string,
 ): Promise<{ items: RssItem[]; skip?: SkippedOutlet }> {
   const outlet = OUTLETS[id];
-  const collected: RssItem[] = [];
   let lastError = "";
 
-  for (const url of outlet.feeds) {
+  const htmlDated: RssItem[] = [];
+  const htmlUndated: RssItem[] = [];
+
+  for (const url of outlet.pages) {
     try {
-      const text = await fetchText(url);
-      if (!looksLikeRss(text)) {
-        lastError = "feed was HTML, not RSS";
+      const html = await fetchText(url, 8000);
+      if (looksLikeRss(html)) {
+        lastError = "listing URL returned RSS";
         continue;
       }
-      const parsed = parseRss(text, id).filter(
-        (item) =>
-          isTodayIst(item.published, todayIso) &&
-          !isJunkTitle(item.title) &&
-          !isForeignStory(item.title),
+      const parsed = parseListing(html, url, id).filter((item) =>
+        usableItem(item, todayIso, true),
       );
-      collected.push(...parsed);
+      if (isChallengePage(html) && !parsed.length) {
+        lastError = "listing was a challenge page";
+        continue;
+      }
+      for (const item of parsed) {
+        if (item.published) htmlDated.push(item);
+        else htmlUndated.push(item);
+      }
     } catch (err) {
-      lastError = err instanceof Error ? err.message : "fetch failed";
+      lastError = err instanceof Error ? err.message : "listing fetch failed";
     }
   }
 
-  const seen = new Set<string>();
-  const items = collected.filter((item) => {
+  const byUrl = new Map<string, RssItem>();
+  const add = (item: RssItem) => {
+    const key = itemKey(item);
+    byUrl.set(key, mergeItem(byUrl.get(key), item));
+  };
+  htmlDated.forEach(add);
+
+  if (htmlDated.length < 6) {
+    for (const url of outlet.feeds) {
+      try {
+        const text = await fetchText(url, 8000);
+        if (!looksLikeRss(text)) {
+          lastError = "feed was HTML, not RSS";
+          continue;
+        }
+        const parsed = parseRss(text, id).filter((item) =>
+          usableItem(item, todayIso, false),
+        );
+        parsed.forEach(add);
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : "rss fetch failed";
+      }
+    }
+  }
+
+  if (byUrl.size < 8) {
+    htmlUndated.slice(0, 12).forEach(add);
+  }
+
+  const seenTitle = new Set<string>();
+  const items = [...byUrl.values()].filter((item) => {
     const key = dedupeKey(item);
-    if (seen.has(key)) return false;
-    seen.add(key);
+    if (seenTitle.has(key)) return false;
+    seenTitle.add(key);
     return true;
   });
 
@@ -135,7 +211,7 @@ async function topicImage(
     if (/news\.google\.com/i.test(article.url)) continue;
     ogBudget.left -= 1;
     try {
-      const html = await fetchText(article.url, 7000);
+      const html = await fetchText(article.url, 6000);
       const og = extractOgImage(html);
       if (og) {
         return { imageUrl: og, imageCredit: OUTLETS[article.outletId].name };
