@@ -6,6 +6,7 @@ import {
   runnerRamMb,
 } from "./ollama";
 import { majorityHeadline } from "./rewrite";
+import { MIN_OUTLETS } from "./topics";
 
 const SOURCE_SUFFIX =
   /\s+[-–—|]\s+(NDTV|The Hindu|Indian Express|Times of India|Hindustan Times|India Today|Scroll\.in|TheWire\.in|The Wire|Republic World|ThePrint|OpIndia|Swarajya|India News|LiveMint|Mint|Deccan Herald|The New Indian Express|Firstpost|News18|Times Now|Outlook|The Tribune|ANI|The Federal|ABP Live|Organiser|The Telegraph).*$/i;
@@ -470,16 +471,21 @@ function tightnessScore(members: Member[]): number {
   return Math.round(meanPairwise(members) * 100);
 }
 
+function outletCount(members: Member[]): number {
+  return new Set(members.map((member) => member.item.outletId)).size;
+}
+
 /**
  * Tightness = 100 × mean pairwise cosine.
- * Loose blobs (score < 60) are dropped whole. Otherwise drop medoid-outliers
- * and drop the topic if it is still loose.
+ * Loose blobs (score < 60) are dropped whole. Otherwise drop medoid-outliers.
+ * Do not loosen TIGHT_KEEP. After outliers, keep the remnant if ≥ MIN_OUTLETS
+ * outlets and it still clears tightness; otherwise drop.
  */
 function tightenByScore(
   cluster: { title: string; members: Member[] },
 ): { title: string; members: Member[] } | null {
   let members = [...cluster.members];
-  if (members.length < 2) return null;
+  if (outletCount(members) < MIN_OUTLETS) return null;
   const initial = tightnessScore(members);
   if (meanPairwise(members) < LOOSE_TOPIC) {
     console.info(
@@ -488,7 +494,7 @@ function tightenByScore(
     return null;
   }
   let dropped = 0;
-  while (members.length > 2) {
+  while (members.length > MIN_OUTLETS) {
     const core = medoidOf(members);
     const scored = members
       .map((member) => ({ member, s: cosine(member.vec, core.vec) }))
@@ -502,21 +508,90 @@ function tightenByScore(
   }
   const tight = meanPairwise(members);
   const score = tightnessScore(members);
-  if (members.length < 2 || tight < TIGHT_KEEP) {
+  const nOut = outletCount(members);
+  if (nOut < MIN_OUTLETS || tight < TIGHT_KEEP) {
     console.info(
-      `[newsdiff] tightness ${score} still loose, drop topic | ${cluster.title.slice(0, 56)}`,
+      `[newsdiff] tightness ${score} remnant ${nOut} outlets, drop topic | ${cluster.title.slice(0, 56)}`,
     );
     return null;
   }
   if (dropped) {
     console.info(
-      `[newsdiff] tightness ${initial}→${score}, drop ${dropped} outlier${dropped === 1 ? "" : "s"} | ${cluster.title.slice(0, 48)}`,
+      `[newsdiff] tightness ${initial}→${score}, drop ${dropped} outlier${dropped === 1 ? "" : "s"}, keep remnant ${nOut} | ${cluster.title.slice(0, 48)}`,
     );
   }
   return {
     title: fallbackTitle(members.map((member) => member.item)),
     members,
   };
+}
+
+/** Leftovers may start a topic when ≥ MIN_OUTLETS outlets share distinctive tokens. */
+function startTopicsFromSharedTokens(
+  pending: Member[],
+): { title: string; members: Member[] }[] {
+  if (pending.length < MIN_OUTLETS) return [];
+  const keysOf = pending.map((member) => seedKeysOf(member.item.title));
+  const keyIdx = new Map<string, number[]>();
+  keysOf.forEach((keys, i) => {
+    for (const key of keys) {
+      const list = keyIdx.get(key) ?? [];
+      list.push(i);
+      keyIdx.set(key, list);
+    }
+  });
+  const candidates = [...keyIdx.entries()]
+    .map(([key, idxs]) => ({
+      key,
+      idxs,
+      outlets: new Set(idxs.map((i) => pending[i].item.outletId)).size,
+    }))
+    .filter((row) => row.outlets >= MIN_OUTLETS)
+    .sort(
+      (a, b) =>
+        b.outlets - a.outlets ||
+        Number(b.key.startsWith("b:")) - Number(a.key.startsWith("b:")) ||
+        b.idxs.length - a.idxs.length,
+    );
+
+  const used = new Set<number>();
+  const started: { title: string; members: Member[] }[] = [];
+  for (const candidate of candidates) {
+    const picked: Member[] = [];
+    const seenOutlet = new Set<string>();
+    for (const i of candidate.idxs) {
+      if (used.has(i)) continue;
+      const id = pending[i].item.outletId;
+      if (seenOutlet.has(id)) continue;
+      seenOutlet.add(id);
+      picked.push(pending[i]);
+    }
+    if (picked.length < MIN_OUTLETS) continue;
+    const center = centroid(picked.map((member) => member.vec));
+    const unique = uniqueClosest(picked, center);
+    if (unique.length < MIN_OUTLETS) continue;
+    const split = splitSameEvent([
+      {
+        title: fallbackTitle(unique.map((member) => member.item)),
+        members: unique,
+      },
+    ]);
+    for (const group of split) {
+      const tight = tightenByScore(group);
+      if (!tight || outletCount(tight.members) < MIN_OUTLETS) continue;
+      for (const member of tight.members) {
+        const idx = pending.findIndex(
+          (row) => itemKey(row.item) === itemKey(member.item),
+        );
+        if (idx >= 0) used.add(idx);
+      }
+      console.info(
+        `[newsdiff] leftover-start ${outletCount(tight.members)} outlets «${candidate.key}» | ${tight.title.slice(0, 56)}`,
+      );
+      started.push(tight);
+    }
+  }
+  return started;
 }
 
 function assignLeftovers(
@@ -562,7 +637,7 @@ function assignLeftovers(
 
 export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult> {
   console.info(
-    `[newsdiff] seed policy: overlap-first ${MAX_EMBED_ITEMS} (shared distinctive tokens across outlets before one-offs); leftover-join cosine ≥${LEFTOVER_KEEP}`,
+    `[newsdiff] seed policy: overlap-first ${MAX_EMBED_ITEMS} (shared distinctive tokens across outlets before one-offs); leftover-join cosine ≥${LEFTOVER_KEEP}; leftover-start if ≥${MIN_OUTLETS} outlets share distinctive tokens; remnant-keep ≥${MIN_OUTLETS} after tightness outliers`,
   );
   const items = capItems(rawItems);
   const headlines = items.map((item) => cleanTitle(item.title));
@@ -621,15 +696,38 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
     rest.push(item);
   }
   const leftover = pickOverlapFirst(rest, MAX_LEFTOVER_EMBED, "leftover");
-  if (leftover.length && working.length) {
+  let leftoverVecs: number[][] = [];
+  if (leftover.length) {
     console.info(`[newsdiff] embedding ${leftover.length} leftover headlines`);
-    const leftoverVecs = await embedTexts(leftover.map((item) => cleanTitle(item.title)));
-    const attached = assignLeftovers(
-      working,
-      leftover.map((item, i) => ({ item, vec: leftoverVecs[i] })),
-      LEFTOVER_KEEP,
+    leftoverVecs = await embedTexts(leftover.map((item) => cleanTitle(item.title)));
+    if (working.length) {
+      const attached = assignLeftovers(
+        working,
+        leftover.map((item, i) => ({ item, vec: leftoverVecs[i] })),
+        LEFTOVER_KEEP,
+      );
+      console.info(`[newsdiff] leftover-join ${attached} beyond-seed headlines (≥${LEFTOVER_KEEP})`);
+    }
+  }
+
+  const claimed = new Set(
+    working.flatMap((cluster) =>
+      cluster.members.map((member) => itemKey(member.item)),
+    ),
+  );
+  const leftoverPool: Member[] = [];
+  items.forEach((item, i) => {
+    if (!claimed.has(itemKey(item))) leftoverPool.push({ item, vec: vecs[i] });
+  });
+  leftover.forEach((item, i) => {
+    if (!claimed.has(itemKey(item))) leftoverPool.push({ item, vec: leftoverVecs[i] });
+  });
+  const started = startTopicsFromSharedTokens(leftoverPool);
+  if (started.length) {
+    console.info(
+      `[newsdiff] leftover-start ${started.length} topic${started.length === 1 ? "" : "s"} from unused headlines (≥${MIN_OUTLETS} outlets)`,
     );
-    console.info(`[newsdiff] leftover-join ${attached} beyond-seed headlines (≥${LEFTOVER_KEEP})`);
+    working.push(...started);
   }
 
   const centers = working.map((cluster) =>
@@ -694,7 +792,7 @@ export async function clusterWithLlm(rawItems: RssItem[]): Promise<ClusterResult
       cluster.items.map((item) => cleanTitle(item.title)),
     );
     console.info(
-      `[newsdiff] cluster ${nOut} outlets tightness ${cluster.tightness} ${nOut >= 5 ? "SHOW" : "drop"} | ${cluster.title}`,
+      `[newsdiff] cluster ${nOut} outlets tightness ${cluster.tightness} ${nOut >= MIN_OUTLETS ? "SHOW" : "drop"} | ${cluster.title}`,
     );
     titled.push(cluster);
   }

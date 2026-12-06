@@ -1,5 +1,5 @@
 /** Shown topics must have this many distinct outlets. */
-export const MIN_OUTLETS = 5;
+export const MIN_OUTLETS = 4;
 /** Keep at most this many topics after the coverage sort. */
 export const MAX_TOPICS = 10;
 
