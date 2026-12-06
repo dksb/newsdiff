@@ -41,7 +41,6 @@ export default function App() {
             displayDate: "IST",
             fetchedAt: "",
           }}
-          topics={[]}
         />
         <main id="topics" className="status-block">
           <p>{error}</p>
@@ -61,7 +60,6 @@ export default function App() {
             displayDate: "Loading IST day",
             fetchedAt: "",
           }}
-          topics={[]}
         />
         <main id="topics" className="status-block">
           <p>Fetching today’s IST feeds and clustering locally. This can take a minute…</p>
@@ -72,7 +70,7 @@ export default function App() {
 
   return (
     <div className="page">
-      <Masthead day={day} topics={day.topics} />
+      <Masthead day={day} />
       <main id="topics">
         {day.topics.length === 0 ? (
           <p className="status-block">

@@ -1,14 +1,12 @@
-import type { DayPayload, RankedTopic } from "../lib/types";
+import type { DayPayload } from "../lib/types";
 
 export function Masthead({
   day,
-  topics,
 }: {
   day: Pick<
     DayPayload,
     "label" | "timezone" | "isoDate" | "displayDate" | "fetchedAt"
   >;
-  topics: RankedTopic[];
 }) {
   return (
     <header className="masthead">
@@ -38,14 +36,6 @@ export function Masthead({
           "Every news source has a perspective. See how the same story is told across the spectrum, so you can think for yourself, not through someone else's lens."
         }
       </p>
-      <nav className="desk-nav" aria-label="Today’s topics">
-        {topics.map((topic, index) => (
-          <a key={topic.id} href={`#${topic.id}`}>
-            <span className="desk-num">{String(index + 1).padStart(2, "0")}</span>
-            {topic.title}
-          </a>
-        ))}
-      </nav>
     </header>
   );
 }

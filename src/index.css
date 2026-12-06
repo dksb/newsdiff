@@ -143,38 +143,6 @@ a {
   line-height: 1.45;
 }
 
-.desk-nav {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.45rem 0.7rem;
-}
-
-.desk-nav a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-  padding: 0.25rem 0.55rem;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  color: var(--ink-soft);
-  text-decoration: none;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-}
-
-.desk-nav a:hover,
-.desk-nav a:focus-visible {
-  border-color: var(--rule);
-  background: rgba(255, 250, 241, 0.7);
-}
-
-.desk-num {
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  font-size: 0.68rem;
-}
-
 .topic {
   padding: 1.8rem 0 0.4rem;
   border-bottom: 1px solid var(--rule);
