@@ -72,13 +72,15 @@ export function TopicRow({
     <section className="topic" id={topic.id} aria-labelledby={`${topic.id}-title`}>
       <div className="topic-head">
         <div className="topic-lede">
-          <TopicImage topic={topic} />
           <h2 id={`${topic.id}-title`}>
             <span className="topic-num">{String(index + 1).padStart(2, "0")}</span>
             {topic.title}
           </h2>
-          {topic.snippet ? <p className="topic-snippet">{topic.snippet}</p> : null}
-          <p className="dek">{topic.dek}</p>
+          <div className="topic-copy">
+            <TopicImage topic={topic} />
+            {topic.snippet ? <p className="topic-snippet">{topic.snippet}</p> : null}
+            <p className="dek">{topic.dek}</p>
+          </div>
         </div>
         <div className="topic-toolbar">
           <div className="axis">
