@@ -7,8 +7,8 @@
   --muted: #7a6c5c;
   --rule: #cbb79a;
   --rule-strong: #1c1612;
-  --liberal: #1e4d78;
-  --conservative: #8f3218;
+  --liberal: #1a5fc9;
+  --conservative: #c43412;
   --masthead: #7a1c1c;
   --focus: #1e4d78;
   --serif: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
@@ -315,20 +315,37 @@ a {
   flex: 1;
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--liberal), #9a8a78 48%, var(--conservative));
+  background: linear-gradient(
+    90deg,
+    var(--liberal) 0%,
+    #2563eb 42%,
+    #d4a010 49%,
+    #d4a010 53%,
+    var(--conservative) 62%
+  );
+}
+
+.axis-left {
+  color: var(--liberal);
+  font-weight: 700;
+}
+
+.axis-right {
+  color: var(--conservative);
+  font-weight: 700;
 }
 
 .axis-marker {
   position: absolute;
   top: 50%;
-  width: 0.85rem;
-  height: 0.85rem;
+  width: 0.95rem;
+  height: 0.95rem;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--card);
   box-shadow: 0 0 0 2px var(--paper);
   transform: translate(-50%, -50%);
-  transition: left 0.22s ease;
+  transition: left 0.22s ease, background 0.22s ease;
 }
 
 .nudges {
@@ -383,6 +400,7 @@ a {
 
 .card-focused {
   border-color: var(--ink);
+  border-left-color: var(--lean, var(--ink));
 }
 
 .status-block {
@@ -398,10 +416,11 @@ a {
   display: flex;
   flex-direction: column;
   min-height: 20rem;
-  padding: 1rem 1rem 0.95rem;
+  padding: 1rem 1rem 0.95rem 0.9rem;
   overflow: hidden;
   background: var(--card);
   border: 1px solid rgba(28, 22, 18, 0.1);
+  border-left: 6px solid var(--lean, var(--muted));
   border-radius: 3px;
   box-shadow: var(--shadow);
 }
@@ -415,9 +434,12 @@ a {
 }
 
 .pip {
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
   border-radius: 50%;
+  background: var(--lean, var(--muted));
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(28, 22, 18, 0.28);
 }
 
 .outlet {
@@ -430,9 +452,25 @@ a {
 
 .score {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.72rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.12rem;
+  color: var(--lean, var(--ink));
   font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.lean-word {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.score-num {
+  font-size: 0.82rem;
+  font-weight: 700;
 }
 
 .headline {
@@ -454,7 +492,7 @@ a {
 
 .read {
   align-self: flex-start;
-  color: var(--liberal);
+  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.04em;

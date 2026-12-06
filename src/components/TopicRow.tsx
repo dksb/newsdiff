@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { leanColor } from "../lib/color";
 import type { RankedTopic } from "../lib/types";
 import { ArticleCard } from "./ArticleCard";
 import { TopicImage } from "./TopicImage";
@@ -82,15 +83,15 @@ export function TopicRow({
         </div>
         <div className="topic-toolbar">
           <div className="axis">
-            <span>Left leaning</span>
+            <span className="axis-left">Left leaning</span>
             <span className="axis-line">
               <span
                 className="axis-marker"
-                style={{ left: `${score}%` }}
+                style={{ left: `${score}%`, background: leanColor(score) }}
                 title={`Sample score ${score}`}
               />
             </span>
-            <span>Right leaning</span>
+            <span className="axis-right">Right leaning</span>
           </div>
           <div className="nudges">
             <button
