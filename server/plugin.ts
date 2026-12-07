@@ -1,4 +1,6 @@
-import type { Plugin } from "vite";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Plugin, ViteDevServer } from "vite";
+import { sampleDayPayload } from "../src/lib/sample-payload";
 import { istStamp, istTodayIso } from "../src/lib/ist";
 import { refreshDay } from "./ingest";
 import {
@@ -9,6 +11,10 @@ import {
   writeJobMeta,
   writeStoredDay,
 } from "./store";
+
+function sampleBody(): string {
+  return JSON.stringify(sampleDayPayload());
+}
 
 export function newsDayPlugin(): Plugin {
   let inflight: Promise<string> | null = null;
@@ -64,64 +70,65 @@ export function newsDayPlugin(): Plugin {
     });
   }
 
+  function dayMiddleware(allowKick: boolean) {
+    return (
+      req: IncomingMessage,
+      res: ServerResponse,
+      next: () => void,
+    ) => {
+      const path = req.url?.split("?")[0];
+      if (path !== "/api/day") return next();
+      const cron = allowKick && (req.url?.includes("job=1") ?? false);
+      const today = istTodayIso();
+      try {
+        const disk = cachedBody(today);
+        const hit = disk ?? sampleBody();
+        if (allowKick && cron) kickRebuild("cron", false);
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("X-NewsDiff-Cache", disk ? "disk" : "sample");
+        res.end(hit);
+      } catch {
+        res.statusCode = 500;
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(JSON.stringify({ error: "day unavailable" }));
+      }
+    };
+  }
+
+  function armStore(server: ViteDevServer) {
+    const iso = istTodayIso();
+    if (readStoredDay(iso) && !readJobMeta()) {
+      writeJobMeta({
+        isoDate: iso,
+        lastRunMs: Date.now(),
+        lastRunAt: `${istStamp()} IST`,
+      });
+    }
+    if (readStoredDay(iso)) {
+      console.info(`[newsdiff] serving stored ${iso}`);
+      const wait = msUntilRefresh(iso);
+      if (wait === 0) kickRebuild("due", false);
+      else {
+        console.info(`[newsdiff] next refresh in ${Math.round(wait / 60000)} min`);
+        arm(wait);
+      }
+    } else {
+      kickRebuild("empty-store", true);
+    }
+    server.httpServer?.once("close", () => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
   return {
     name: "newsdiff-day",
     configureServer(server) {
-      const iso = istTodayIso();
-      if (readStoredDay(iso) && !readJobMeta()) {
-        writeJobMeta({
-          isoDate: iso,
-          lastRunMs: Date.now(),
-          lastRunAt: `${istStamp()} IST`,
-        });
-      }
-      if (readStoredDay(iso)) {
-        console.info(`[newsdiff] serving stored ${iso}`);
-        const wait = msUntilRefresh(iso);
-        if (wait === 0) kickRebuild("due", false);
-        else {
-          console.info(`[newsdiff] next refresh in ${Math.round(wait / 60000)} min`);
-          arm(wait);
-        }
-      } else {
-        kickRebuild("empty-store", true);
-      }
-      server.httpServer?.once("close", () => {
-        if (timer) clearTimeout(timer);
-      });
-
-      server.middlewares.use(async (req, res, next) => {
-        const path = req.url?.split("?")[0];
-        if (path !== "/api/day") return next();
-        const force = req.url?.includes("refresh=1") ?? false;
-        const cron = req.url?.includes("job=1") ?? false;
-        const today = istTodayIso();
-        try {
-          const hit = cachedBody(today);
-          if (hit) {
-            if (force) kickRebuild("refresh", true);
-            else if (cron) kickRebuild("cron", false);
-            res.setHeader("Content-Type", "application/json; charset=utf-8");
-            res.setHeader("Cache-Control", "no-store");
-            res.setHeader("X-NewsDiff-Cache", "disk");
-            res.end(hit);
-            return;
-          }
-          const body = await rebuild();
-          res.setHeader("Content-Type", "application/json; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.setHeader("X-NewsDiff-Cache", "miss");
-          res.end(body);
-        } catch (err) {
-          res.statusCode = 500;
-          res.setHeader("Content-Type", "application/json; charset=utf-8");
-          res.end(
-            JSON.stringify({
-              error: err instanceof Error ? err.message : "ingest failed",
-            }),
-          );
-        }
-      });
+      armStore(server);
+      server.middlewares.use(dayMiddleware(true));
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(dayMiddleware(false));
     },
   };
 }

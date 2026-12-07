@@ -1,23 +1,25 @@
 import { useEffect, useState } from "react";
 import { Masthead } from "./components/Masthead";
 import { TopicRow } from "./components/TopicRow";
+import { loadDay } from "./lib/load-day";
+import { sampleDayPayload } from "./lib/sample-payload";
 import type { DayPayload } from "./lib/types";
 
 export default function App() {
-  const [day, setDay] = useState<DayPayload | null>(null);
+  const [day, setDay] = useState<DayPayload | null>(() =>
+    import.meta.env.PROD ? sampleDayPayload() : null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (import.meta.env.PROD) return;
     let cancelled = false;
-    fetch("/api/day")
-      .then(async (res) => {
-        const body = (await res.json()) as DayPayload & { error?: string };
-        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-        if (!cancelled) {
-          setDay(body);
-          if (body.displayDate) {
-            document.title = `NewsDiff — ${body.displayDate} (IST)`;
-          }
+    loadDay()
+      .then((body) => {
+        if (cancelled) return;
+        setDay(body);
+        if (body.displayDate) {
+          document.title = `NewsDiff — ${body.displayDate} (IST)`;
         }
       })
       .catch((err: unknown) => {
@@ -29,6 +31,12 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (day?.displayDate) {
+      document.title = `NewsDiff — ${day.displayDate} (IST)`;
+    }
+  }, [day?.displayDate]);
 
   if (error) {
     return (
