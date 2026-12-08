@@ -1,72 +1,32 @@
 import { useEffect, useState } from "react";
 import { Masthead } from "./components/Masthead";
 import { TopicRow } from "./components/TopicRow";
+import { loadDay } from "./lib/load-day";
+import { sampleDayPayload } from "./lib/sample-payload";
 import type { DayPayload } from "./lib/types";
 
 export default function App() {
-  const [day, setDay] = useState<DayPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [day, setDay] = useState<DayPayload>(() => sampleDayPayload());
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/day")
-      .then(async (res) => {
-        const body = (await res.json()) as DayPayload & { error?: string };
-        if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-        if (!cancelled) {
-          setDay(body);
-          if (body.displayDate) {
-            document.title = `NewsDiff — ${body.displayDate} (IST)`;
-          }
-        }
+    loadDay()
+      .then((body) => {
+        if (!cancelled) setDay(body);
       })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not load today’s feeds");
-        }
+      .catch(() => {
+        /* sample day is already on screen */
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  if (error) {
-    return (
-      <div className="page">
-        <Masthead
-          day={{
-            label: "Today",
-            timezone: "IST",
-            isoDate: "",
-            displayDate: "IST",
-            fetchedAt: "",
-          }}
-        />
-        <main id="topics" className="status-block">
-          <p>{error}</p>
-        </main>
-      </div>
-    );
-  }
-
-  if (!day) {
-    return (
-      <div className="page">
-        <Masthead
-          day={{
-            label: "Today",
-            timezone: "IST",
-            isoDate: "",
-            displayDate: "Loading IST day",
-            fetchedAt: "",
-          }}
-        />
-        <main id="topics" className="status-block">
-          <p>Fetching today’s IST feeds and clustering locally. This can take a minute…</p>
-        </main>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (day.displayDate) {
+      document.title = `NewsDiff — ${day.displayDate} (IST)`;
+    }
+  }, [day.displayDate]);
 
   return (
     <div className="page">
