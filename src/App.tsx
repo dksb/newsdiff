@@ -6,26 +6,16 @@ import { sampleDayPayload } from "./lib/sample-payload";
 import type { DayPayload } from "./lib/types";
 
 export default function App() {
-  const [day, setDay] = useState<DayPayload | null>(() =>
-    import.meta.env.PROD ? sampleDayPayload() : null,
-  );
-  const [error, setError] = useState<string | null>(null);
+  const [day, setDay] = useState<DayPayload>(() => sampleDayPayload());
 
   useEffect(() => {
-    if (import.meta.env.PROD) return;
     let cancelled = false;
     loadDay()
       .then((body) => {
-        if (cancelled) return;
-        setDay(body);
-        if (body.displayDate) {
-          document.title = `NewsDiff — ${body.displayDate} (IST)`;
-        }
+        if (!cancelled) setDay(body);
       })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not load today’s feeds");
-        }
+      .catch(() => {
+        /* sample day is already on screen */
       });
     return () => {
       cancelled = true;
@@ -33,48 +23,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (day?.displayDate) {
+    if (day.displayDate) {
       document.title = `NewsDiff — ${day.displayDate} (IST)`;
     }
-  }, [day?.displayDate]);
-
-  if (error) {
-    return (
-      <div className="page">
-        <Masthead
-          day={{
-            label: "Today",
-            timezone: "IST",
-            isoDate: "",
-            displayDate: "IST",
-            fetchedAt: "",
-          }}
-        />
-        <main id="topics" className="status-block">
-          <p>{error}</p>
-        </main>
-      </div>
-    );
-  }
-
-  if (!day) {
-    return (
-      <div className="page">
-        <Masthead
-          day={{
-            label: "Today",
-            timezone: "IST",
-            isoDate: "",
-            displayDate: "Loading IST day",
-            fetchedAt: "",
-          }}
-        />
-        <main id="topics" className="status-block">
-          <p>Fetching today’s IST feeds and clustering locally. This can take a minute…</p>
-        </main>
-      </div>
-    );
-  }
+  }, [day.displayDate]);
 
   return (
     <div className="page">

@@ -25,8 +25,9 @@ async function fetchDayJson(url: string): Promise<DayPayload | null> {
 }
 
 /**
- * Hosted static builds have no /api/day (HTML 404/login pages). Parse
- * JSON only when the body looks like JSON; otherwise use the sample day.
+ * Hosted static builds have no /api/day (plain-text/HTML 404). Never call
+ * res.json() on that body. Use live JSON when it is a day payload; otherwise
+ * the bundled sample day.
  */
 export async function loadDay(): Promise<DayPayload> {
   return (await fetchDayJson("/api/day")) ?? sampleDayPayload();
