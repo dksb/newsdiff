@@ -6,7 +6,7 @@ export function Masthead({
 }: {
   day: Pick<
     DayPayload,
-    "label" | "isoDate" | "displayDate" | "fetchedAt" | "refreshedAt" | "storedAt"
+    "isoDate" | "displayDate" | "fetchedAt" | "refreshedAt" | "storedAt"
   >;
 }) {
   const lastUpdated = formatLastUpdatedFromStamp(
@@ -23,7 +23,7 @@ export function Masthead({
       </p>
       <p className="tagline">India’s news, left to right</p>
       <time className="edition-date" dateTime={day.isoDate}>
-        {day.label} · {day.displayDate} · {lastUpdated}
+        {day.displayDate} · {lastUpdated}
       </time>
       <p className="standfirst">
         {
