@@ -1,3 +1,4 @@
+import { formatLastUpdatedFromStamp } from "../lib/ist";
 import type { DayPayload } from "../lib/types";
 
 export function Masthead({
@@ -5,31 +6,24 @@ export function Masthead({
 }: {
   day: Pick<
     DayPayload,
-    "label" | "timezone" | "isoDate" | "displayDate" | "fetchedAt"
+    "label" | "isoDate" | "displayDate" | "fetchedAt" | "refreshedAt" | "storedAt"
   >;
 }) {
+  const lastUpdated = formatLastUpdatedFromStamp(
+    day.refreshedAt || day.fetchedAt || day.storedAt,
+  );
+
   return (
     <header className="masthead">
       <a className="skip" href="#topics">
         Skip to topics
       </a>
-      <div className="masthead-meta">
-        <span>{day.label} · {day.timezone}</span>
-        {day.fetchedAt ? (
-          <>
-            <span className="masthead-dot" aria-hidden="true">
-              ·
-            </span>
-            <span>Fetched {day.fetchedAt}</span>
-          </>
-        ) : null}
-      </div>
       <p className="wordmark">
         News<span>Diff</span>
       </p>
       <p className="tagline">India’s news, left to right</p>
       <time className="edition-date" dateTime={day.isoDate}>
-        {day.label} · {day.displayDate} · {day.timezone}
+        {day.label} · {day.displayDate} · {lastUpdated}
       </time>
       <p className="standfirst">
         {

@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { msUntilNextEvenHour } from "../src/lib/ist";
 import type { DayPayload } from "../src/lib/types";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -62,6 +63,8 @@ export function msUntilRefresh(isoDate: string): number {
   if (!readStoredDay(isoDate)) return 0;
   const meta = readJobMeta();
   if (!meta || meta.isoDate !== isoDate) return 0;
-  const wait = REFRESH_MS - (Date.now() - meta.lastRunMs);
-  return wait > 0 ? wait : 0;
+  const wait = msUntilNextEvenHour();
+  const slotStart = Date.now() - (REFRESH_MS - wait);
+  if (meta.lastRunMs < slotStart) return 0;
+  return wait;
 }

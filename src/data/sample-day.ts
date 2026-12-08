@@ -1,18 +1,16 @@
 import type { OutletId } from "./outlets";
 
 /**
- * Invented sample IST day: Thursday, 3 December 2026.
- * One coherent news cycle — not live ingest, not yesterday’s paper.
+ * Sample IST day built from real outlet articles (Tuesday, 8 December 2026).
+ * Headlines, snippets, and URLs are taken from the publishers.
  *
  * articleOffset: small integer added to the outlet prior (see lib/rank.ts).
- * Offsets are chosen so a few neighbours swap vs a pure outlet-list order.
  */
 export type SampleArticle = {
   outletId: OutletId;
   headline: string;
   snippet: string;
   url: string;
-  /** Tiny left/right nudge; typically −8…+8. */
   articleOffset: number;
 };
 
@@ -25,8 +23,8 @@ export type SampleTopic = {
 };
 
 export const SAMPLE_DAY = {
-  isoDate: "2026-12-03",
-  displayDate: "Thursday, 3 December 2026",
+  isoDate: "2026-12-08",
+  displayDate: "Tuesday, 8 December 2026",
   timezone: "IST",
   label: "Sample day",
   standfirst:
@@ -36,561 +34,249 @@ export const SAMPLE_DAY = {
 export const SAMPLE_TOPICS: SampleTopic[] = [
   {
     id: "delimitation",
-    kicker: "Parliament & the Court",
-    title: "Supreme Court says the Lok Sabha seat freeze cannot roll on past 2026",
-    dek: "A Constitution Bench holds that any further freeze needs an amendment. Southern chief ministers call a Chennai conclave; the Union says population must decide.",
+    kicker: "Parliament",
+    title: "Opposition alliances crack after MPs split on the delimitation bills.",
+    dek: "A TMC MP is arrested, an AAP MP reports threats, and Congress cuts its Bihar tie with the RJD after three MPs backed the bills.",
+    articles: [
+      {
+        outletId: "scroll",
+        articleOffset: 2,
+        headline:
+          "ED arrests TMC MP in money laundering case, party links it to his vote against delimitation",
+        snippet:
+          "The central agency alleged that a newspaper owned by the legislator inflated its circulation figures to secure advertisements from the West Bengal government.",
+        url: "https://scroll.in/latest/1097604/ed-arrests-tmc-mp-in-money-laundering-case-party-links-it-to-his-vote-against-delimitation",
+      },
+      {
+        outletId: "hindu",
+        articleOffset: 0,
+        headline:
+          "Suspended AAP MP Kang seeks the Speaker's intervention after threats over the Delimitation Bill",
+        snippet:
+          "AAP MP Kang asked Lok Sabha Speaker Om Birla to safeguard Parliament's independence and his safety after he voted for the Delimitation Bill.",
+        url: "https://www.thehindu.com/news/national/suspended-aap-mp-kang-seeks-lok-sabha-speakers-intervention-citing-threats-after-voting-for-delimitation-bill/article71790036.ece",
+      },
+      {
+        outletId: "ndtv",
+        articleOffset: 3,
+        headline:
+          "Rahul Gandhi endorses Youth Congress “traitor” posts aimed at former allies",
+        snippet:
+          "Rahul Gandhi is learnt to have patted the backs of those who had been detained and encouraged them to continue their protests after the delimitation vote.",
+        url: "https://www.ndtv.com/india-news/delimitation-vote-keep-at-it-rahul-gandhi-backs-youth-congress-traitor-posts-for-ex-allies-dmk-ncp-sp-rjd-12434415",
+      },
+      {
+        outletId: "indiatoday",
+        articleOffset: -4,
+        headline:
+          "Piyush Goyal discusses the delimitation bill, women's reservation, and India-US trade talks",
+        snippet:
+          "The Union minister stressed protection for agricultural sectors while highlighting export growth, and addressed the delimitation bill and women's reservation in the same remarks.",
+        url: "https://www.indiatoday.in/india/video/union-minister-piyush-goyal-on-delimitation-bill-womens-reservation-and-india-us-trade-talks-ytvd-3056802-2026-12-08",
+      },
+      {
+        outletId: "republic",
+        articleOffset: 1,
+        headline:
+          "ED arrests TMC MP Nadimul Haque in a ₹60-crore case tied to a delimitation-vote row",
+        snippet:
+          "The Enforcement Directorate arrest of the Trinamool MP has triggered a political fight over his vote on the Delimitation Bill and a newspaper's circulation figures.",
+        url: "https://www.republicworld.com/india/ed-arrests-tmc-mp-nadimul-haque-in-rs-60-crore-case-what-does-urdu-newspaper-inflated-circulation-and-delimitation-vote-have-to-do-with-it-2026-12-07-142749",
+      },
+      {
+        outletId: "swarajya",
+        articleOffset: 2,
+        headline:
+          "Bihar Congress ends its nearly 30-year tie-up with the RJD after three MPs back delimitation bills",
+        snippet:
+          "State Congress chief Rajesh Ram announced the split on Monday, after Misa Bharti and two other MPs voted with the government on the delimitation bills.",
+        url: "https://swarajyamag.com/news-brief/bihar-congress-ends-nearly-30-year-tie-up-with-rjd-after-misa-bharti-two-other-mps-back-delimitation-bills",
+      },
+      {
+        outletId: "opindia",
+        articleOffset: 3,
+        headline:
+          "Congress dumps the RJD over the delimitation row as the INDIA bloc's unity frays",
+        snippet:
+          "The Bihar Congress break with the RJD followed three of its MPs backing the delimitation bills, a split the party presents as a stand on principle.",
+        url: "https://www.opindia.com/2026/12/congress-dumps-rjd-over-delimitation-row-how-the-indi-blocs-unity-crumbles-when-political-convenience-takes-precedence/",
+      },
+    ],
+  },
+  {
+    id: "national-herald",
+    kicker: "Courts",
+    title:
+      "The National Herald trial can resume after Subramanian Swamy withdraws his High Court plea.",
+    dek: "The Delhi High Court allowed the withdrawal, which clears the way for the trial court to proceed against Sonia Gandhi and Rahul Gandhi.",
+    articles: [
+      {
+        outletId: "scroll",
+        articleOffset: -2,
+        headline: "National Herald case: trial against Rahul and Sonia Gandhi to resume",
+        snippet:
+          "This came after Subramanian Swamy withdrew an appeal seeking to bring additional material on record in his complaint against the Congress leaders.",
+        url: "https://scroll.in/latest/1097620/national-herald-case-trial-against-rahul-sonia-gandhi-to-resume",
+      },
+      {
+        outletId: "hindu",
+        articleOffset: 1,
+        headline:
+          "National Herald case: Subramanian Swamy withdraws plea in the Delhi High Court against Sonia and Rahul",
+        snippet:
+          "The Delhi High Court allowed Subramanian Swamy to withdraw the plea, paving the way for trial-court proceedings.",
+        url: "https://www.thehindu.com/news/national/national-herald-case-subramanian-swamy-withdraws-plea-in-delhi-hc-against-sonia-rahul/article71791050.ece",
+      },
+      {
+        outletId: "indiatoday",
+        articleOffset: -3,
+        headline:
+          "National Herald trial against Sonia and Rahul Gandhi may resume as Swamy withdraws his plea",
+        snippet:
+          "Subramanian Swamy appeared before Justice Sachin Datta to withdraw his 2021 appeal challenging the trial court's rejection of additional evidence.",
+        url: "https://www.indiatoday.in/india/story/national-herald-case-subramanian-swamy-withdraws-plea-against-sonia-rahul-gandhi-delhi-high-court-3056805-2026-12-08",
+      },
+    ],
+  },
+  {
+    id: "ugc-equity",
+    kicker: "Campus",
+    title:
+      "The Centre will review the UGC equity rules while the Supreme Court stay remains in force.",
+    dek: "A panel has eight weeks to report, after the court stayed the 2026 regulations amid campus protests.",
+    articles: [
+      {
+        outletId: "scroll",
+        articleOffset: 0,
+        headline:
+          "Centre says a UGC panel is reviewing equity rules, and the Supreme Court expects a report in eight weeks",
+        snippet:
+          "The court had stayed the 2026 University Grants Commission Promotion of Equity in Higher Education Institutions Regulations in January amid protests.",
+        url: "https://scroll.in/latest/1097608/centre-says-ugc-panel-reviewing-equity-rules-sc-expects-report-in-eight-weeks",
+      },
+      {
+        outletId: "republic",
+        articleOffset: 2,
+        headline:
+          "UGC equity rules stay in place under a Supreme Court stay as the Centre forms a review panel",
+        snippet:
+          "The Centre has formed a panel to review the 2026 equity rules, and stakeholders have eight weeks to raise concerns.",
+        url: "https://www.republicworld.com/india/ugc-equity-rules-under-supreme-court-stay-centre-forms-review-panel-stakeholders-to-get-8-weeks-to-raise-concerns-2026-12-07-142752",
+      },
+    ],
+  },
+  {
+    id: "farmers",
+    kicker: "Land",
+    title: "Tamil Nadu farmers keep up land protests against an airport and a SIPCOT park.",
+    dek: "A thousand-day sit-in against an airport continues, while villagers near Tindivanam demand that a SIPCOT land take be scrapped.",
+    articles: [
+      {
+        outletId: "wire",
+        articleOffset: -2,
+        headline:
+          "In Tamil Nadu, farmers are locked in a 1,000-day protest against an airport",
+        snippet:
+          "The proposed airport would cost entire villages their livelihoods, and the region's biodiversity is likely to be hit, but the protests have largely been ignored.",
+        url: "https://thewire.in/special/in-tamil-nadu-farmers-are-locked-in-a-1000-day-protest-against-an-airport",
+      },
+      {
+        outletId: "theprint",
+        articleOffset: 1,
+        headline:
+          "Farmers protest SIPCOT land acquisition near Tindivanam and demand the project be scrapped",
+        snippet:
+          "Farmers and residents of Thenkodipakkam staged a protest at the collector's office against taking fertile agricultural land for a SIPCOT project.",
+        url: "https://theprint.in/india/farmers-protest-against-sipcot-land-acquisition-near-tindivanam-demand-project-be-scrapped/3120815/",
+      },
+      {
+        outletId: "indianexpress",
+        articleOffset: -1,
+        headline: "Rising costs, stagnating wages: why workers are protesting in India",
+        snippet:
+          "Noida and Manesar have seen protests over wages in recent days, driven by delays in wage hikes and confusion over the new labour codes.",
+        url: "https://indianexpress.com/article/explained/rising-costs-stagnating-wages-why-workers-are-protesting-in-india-10636950/",
+      },
+    ],
+  },
+  {
+    id: "defence",
+    kicker: "Defence",
+    title:
+      "India tests a homegrown attack drone as a private consortium wins the stealth-fighter contract.",
+    dek: "ThePrint reports a KAL loitering-munition test with an Oman export deal, while Swarajya says Bharat Forge beat Tata and L&T for the fifth-generation fighter.",
     articles: [
       {
         outletId: "theprint",
         articleOffset: 0,
         headline:
-          "SC pulls the plug on the seat freeze — and the South is right to be furious",
+          "India tests a homegrown KAL attack drone, with an Oman export deal in the bag",
         snippet:
-          "The Bench did not ‘favour the North’. It refused to pretend a 1976 bargain is still law. Delimitation will now be a political fight about the Union itself, not a quiet extension in the fine print.",
-        url: "https://theprint.in/opinion/",
-      },
-      {
-        outletId: "wire",
-        articleOffset: -2,
-        headline:
-          "Delimitation after 2026 would lock in a democracy of headcount, not of states",
-        snippet:
-          "If Lok Sabha seats track population without a federal safeguard, Tamil Nadu, Kerala and Karnataka pay for having slowed fertility. The Court’s ruling leaves that design choice to a Parliament the North already dominates.",
-        url: "https://thewire.in/government",
-      },
-      {
-        outletId: "scroll",
-        articleOffset: 3,
-        headline:
-          "What the Supreme Court’s delimitation order actually changes — and what it does not",
-        snippet:
-          "Seat numbers stay frozen until the next law. What ended today is the fiction that the freeze can be stretched by ordinary statute. Here is the timeline the Election Commission now has to meet.",
-        url: "https://scroll.in/topic/politics",
-      },
-      {
-        outletId: "indianexpress",
-        articleOffset: -7,
-        headline:
-          "A Union of states cannot be redrawn as a Union of populations alone",
-        snippet:
-          "The Court’s reading of the constitutional text is tight. The political answer still has to protect the compact that kept the South in the Republic. Seat shares are not a census residual.",
-        url: "https://indianexpress.com/section/india/",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: 6,
-        headline:
-          "Seat freeze cannot be extended by statute, Constitution Bench holds",
-        snippet:
-          "In a 4-1 opinion, the Bench directed the Election Commission to publish draft delimitation principles by March 2027. The dissent warned against rushing a process that will recast the Lok Sabha.",
-        url: "https://www.thehindu.com/news/national/",
-      },
-      {
-        outletId: "ndtv",
-        articleOffset: 1,
-        headline:
-          "Southern CMs call Chennai conclave after Supreme Court delimitation ruling",
-        snippet:
-          "Tamil Nadu, Kerala and Karnataka will meet on Saturday. The Union law minister said population-based representation is the ‘constitutional default’, not a penalty for the South.",
-        url: "https://www.ndtv.com/india",
-      },
-      {
-        outletId: "toi",
-        articleOffset: 5,
-        headline:
-          "One vote, one value: SC paves way for delimitation, Hindi belt set to gain seats",
-        snippet:
-          "Uttar Pradesh, Bihar and Rajasthan would add the most seats under a population formula, a working note circulated in North Block suggests. Officials say the 2026 census window is now live.",
-        url: "https://timesofindia.indiatimes.com/india",
-      },
-      {
-        outletId: "republic",
-        articleOffset: -3,
-        headline:
-          "SC ends decades of freeze: population must decide Lok Sabha seats, says Court",
-        snippet:
-          "The ruling cuts through what the government called an ‘anti-democratic freeze’. Opposition leaders who cheered the 42nd Amendment’s bargain now want another decade of delay.",
-        url: "https://www.republicworld.com/",
-      },
-      {
-        outletId: "opindia",
-        articleOffset: 1,
-        headline:
-          "The ‘South will lose’ scare after the delimitation ruling ignores the Constitution",
-        snippet:
-          "Article 81 is not a fertility bonus. States that grew faster are not villains; they are voters. The Court has asked Parliament to stop hiding behind a freeze that should have lapsed years ago.",
-        url: "https://www.opindia.com/",
+          "KAL belongs to a growing category of one-way attack drones, alongside Iran's Shahed-136, Russia's Geran-2, and the US LUCAS system.",
+        url: "https://theprint.in/defence/loitering-munition-push-india-tests-homegrown-kal-attack-drone-oman-export-deal-in-the-bag/3120630/",
       },
       {
         outletId: "swarajya",
+        articleOffset: 2,
+        headline:
+          "A Bharat Forge-led consortium wins the contract to develop India's indigenous fifth-generation stealth fighter",
+        snippet:
+          "The consortium, with BEML and Data Patterns as partners, beat Tata and L&T for the stealth-fighter development contract.",
+        url: "https://swarajyamag.com/news-brief/bharat-forge-led-consortium-beats-tata-lt-to-build-indias-indigenous-fifth-generation-stealth-fighter",
+      },
+    ],
+  },
+  {
+    id: "ayodhya",
+    kicker: "Uttar Pradesh",
+    title:
+      "Akhilesh Yadav goes to the Ram Mandir, and Yogi Adityanath tells him to apologise first.",
+    dek: "The Samajwadi Party chief offered prayers at Hanuman Garhi and the Ram Janmabhoomi temples amid a row over the 1990 police firing.",
+    articles: [
+      {
+        outletId: "indiatoday",
+        articleOffset: -2,
+        headline:
+          "Akhilesh and Dimple Yadav visit Ayodhya temples amid protests over the 1990 police firing",
+        snippet:
+          "The couple prayed at Hanuman Garhi and the Ram Janmabhoomi temples, a visit that has stirred talk about the Samajwadi Party's position ahead of the 2027 Assembly elections.",
+        url: "https://www.indiatoday.in/india/video/akhilesh-yadav-and-dimple-yadav-visit-ayodhya-for-prayers-at-hanuman-garhi-and-ram-janmabhoomi-temples-ytvd-3056884-2026-12-08",
+      },
+      {
+        outletId: "swarajya",
+        articleOffset: 3,
+        headline:
+          "Yogi Adityanath tells Akhilesh Yadav to apologise for the 1990 kar sevak firing first",
+        snippet:
+          "Akhilesh Yadav announced he was leaving for Ayodhya to offer prayers at the Ram Mandir, prompting the Uttar Pradesh chief minister's demand for an apology.",
+        url: "https://swarajyamag.com/news-brief/apologise-for-1990-kar-sevak-firing-first-yogi-adityanath-tells-akhilesh-yadav-as-latter-heads-to-ram-mandir",
+      },
+    ],
+  },
+  {
+    id: "biennale",
+    kicker: "Culture",
+    title:
+      "The Prime Minister tells Biennale guests that India's art lives in everyday life.",
+    dek: "At India Biennale '26 he said the country is known for artistic originality, and asked visitors to walk through villages, old streets, and festivals.",
+    articles: [
+      {
+        outletId: "indianexpress",
         articleOffset: 0,
         headline:
-          "The freeze was a political bargain. The Court has returned delimitation to arithmetic",
+          "India is known for artistic originality and creativity, and should share these with the world, PM Modi says",
         snippet:
-          "Representation follows people. If the South wants a Senate-like check, it should argue for one in the open — not for another quiet extension of a 1970s ceasefire on seat numbers.",
-        url: "https://swarajyamag.com/",
-      },
-    ],
-  },
-  {
-    id: "gst-staples",
-    kicker: "GST Council",
-    title: "Packaged atta, rice and milk shift to 5% GST from 15 December",
-    dek: "The finance ministry calls it winter relief for households. The Opposition calls it an overdue correction that still leaves the rest of the kitchen in higher slabs.",
-    articles: [
-      {
-        outletId: "theprint",
-        articleOffset: 2,
-        headline:
-          "A 5% slab on staples is not a food policy. It is a press release before winter",
-        snippet:
-          "Unpackaged grain was never the problem. Packaged brands were stuck at 12% while households had already moved to packets. Cutting the slab is fine. Selling it as inflation control is not.",
-        url: "https://theprint.in/economy/",
-      },
-      {
-        outletId: "scroll",
-        articleOffset: -1,
-        headline:
-          "GST on packaged food: what moves to 5%, what stays expensive, and from when",
-        snippet:
-          "Atta, rice and milk products in packets drop a slab on 15 December. Namkeen, oils and most packaged spices do not. Retailers say shelf prices may take a billing cycle to catch up.",
-        url: "https://scroll.in/topic/business",
-      },
-      {
-        outletId: "indianexpress",
-        articleOffset: -6,
-        headline:
-          "Staples to 5%: welcome, if the Council is done treating food as a revenue line",
-        snippet:
-          "Households should not need a December notification to eat. The Council still taxes too much of the thali at rates meant for durables. This cut is a start, not a kitchen reform.",
-        url: "https://indianexpress.com/section/business/",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: 5,
-        headline:
-          "GST on packaged atta, rice and milk products cut to 5%, notification says",
-        snippet:
-          "The change takes effect 15 December. Officials said the Council’s compensation math had room after stronger second-quarter collections. States were briefed on Wednesday evening.",
-        url: "https://www.thehindu.com/business/",
-      },
-      {
-        outletId: "ht",
-        articleOffset: -5,
-        headline:
-          "Kitchen inflation: packaged staples to get cheaper as GST drops to 5%",
-        snippet:
-          "Delhi retailers expect a ₹4–8 fall on a 5 kg atta pack. The finance ministry said the move is aimed at households before winter, not at a wider GST overhaul.",
-        url: "https://www.hindustantimes.com/india-news",
-      },
-      {
-        outletId: "toi",
-        articleOffset: 4,
-        headline:
-          "GST Diwali in December? Packaged atta, rice, milk products to get cheaper",
-        snippet:
-          "The 12-to-5 cut is the first slab change on food this year. North Indian kirana associations welcomed it; they asked for edible oil to be next.",
-        url: "https://timesofindia.indiatimes.com/business",
-      },
-      {
-        outletId: "indiatoday",
-        articleOffset: 2,
-        headline:
-          "What the 5% GST on staples means for your monthly kirana bill",
-        snippet:
-          "We ran a 12-item basket. The notified items shave a little more than ₹90 off a typical urban monthly shop. Opposition MPs said the rest of the basket is untouched.",
-        url: "https://www.indiatoday.in/business",
+          "The Prime Minister said 108 is a significant number in India's cultural ethos, and that nearly 1.25 lakh people have visited the event since 4 December.",
+        url: "https://indianexpress.com/article/india/pm-modi-india-artistic-originality-creativity-global-stage-10995745/",
       },
       {
         outletId: "republic",
-        articleOffset: 3,
-        headline:
-          "Govt delivers household relief: GST on packaged staples slashed to 5%",
-        snippet:
-          "The Opposition, which had demanded a cut for two years, walked out of the House anyway. The finance minister said critics cannot call every relief an ‘election sop’.",
-        url: "https://www.republicworld.com/",
-      },
-    ],
-  },
-  {
-    id: "electoral-rolls",
-    kicker: "Lok Sabha",
-    title: "Opposition walks out over a special intensive revision of electoral rolls",
-    dek: "The government tables an SIR in Bihar, Maharashtra and Karnataka. The INDIA bloc calls it a back-door NRC; the Centre says it is about deleting duplicates.",
-    articles: [
-      {
-        outletId: "wire",
-        articleOffset: -4,
-        headline:
-          "A roll revision in three states is not housekeeping. It is a franchise fight",
-        snippet:
-          "Special intensive revisions have a history of knocking the poorest off the list. Doing this in Karnataka and Maharashtra, with Bihar, in the same window as delimitation talk is not a coincidence.",
-        url: "https://thewire.in/politics",
-      },
-      {
-        outletId: "theprint",
-        articleOffset: 5,
-        headline:
-          "Walkout over voter rolls: the Opposition picked the right fight and the wrong day",
-        snippet:
-          "Duplicates are real. So is the fear of a purge. Parliament needed a clause-by-clause argument, not another emptied well. The Election Commission still has to publish the forms.",
-        url: "https://theprint.in/politics/",
-      },
-      {
-        outletId: "ndtv",
-        articleOffset: -4,
-        headline:
-          "INDIA bloc walks out after government tables SIR of voter rolls in three states",
-        snippet:
-          "Congress said the paper looks like a ‘back-door NRC’. The law minister said the revision will delete duplicates and deceased voters, not citizens. Rajya Sabha takes it up Friday.",
-        url: "https://www.ndtv.com/india-news",
-      },
-      {
-        outletId: "indianexpress",
-        articleOffset: 4,
-        headline:
-          "SIR in Bihar, Maharashtra, Karnataka: what the Election Commission paper actually says",
-        snippet:
-          "Booth-level officers get 60 days. Claims and objections follow. There is no citizenship questionnaire in the draft form, despite what Wednesday’s slogans claimed — and no independent audit either.",
-        url: "https://indianexpress.com/section/political-pulse/",
-      },
-      {
-        outletId: "indiatoday",
-        articleOffset: -3,
-        headline:
-          "Parliament frozen again: voter-roll revision triggers the third walkout this session",
-        snippet:
-          "The Speaker adjourned the Lok Sabha till 2 pm. Ground report: in Patna, BLOs say they have not seen the new forms. In Pune, parties have already printed posters.",
-        url: "https://www.indiatoday.in/india",
-      },
-      {
-        outletId: "opindia",
-        articleOffset: -5,
-        headline:
-          "Opposition walks out to stop a clean-up of voter rolls it knows is overdue",
-        snippet:
-          "Every party uses inflated rolls until the list is checked. The INDIA bloc’s ‘NRC’ cry is a way to keep ghost entries that have suited it in pockets of three states.",
-        url: "https://www.opindia.com/",
-      },
-      {
-        outletId: "republic",
-        articleOffset: 4,
-        headline:
-          "Duplicate voters: government tables SIR, Opposition empties the House",
-        snippet:
-          "The Centre says millions of repeat entries survive from 2019. Leaders who demand ‘clean elections’ refused a discussion on the only paper that tries to do it this winter.",
-        url: "https://www.republicworld.com/",
-      },
-      {
-        outletId: "swarajya",
-        articleOffset: -1,
-        headline:
-          "If the rolls are sacred, they can survive a special revision",
-        snippet:
-          "Franchise is a right. A list with the dead and the double-counted is not a rights document. The walkout treats scrutiny itself as communal — a habit that has to end before 2029.",
-        url: "https://swarajyamag.com/",
-      },
-    ],
-  },
-  {
-    id: "delhi-air",
-    kicker: "Delhi-NCR",
-    title: "GRAP-IV back as Delhi’s AQI crosses 450 at Anand Vihar",
-    dek: "Junior classes move online. CAQM tightens construction and diesel curbs. Punjab’s stubble calendar and Delhi’s cars are both on the argument again.",
-    articles: [
-      {
-        outletId: "wire",
         articleOffset: 2,
         headline:
-          "GRAP-IV is not a policy. It is an annual admission that Delhi has none",
+          "PM Modi urges international guests at India Biennale '26 to explore everyday life",
         snippet:
-          "Every December the same order returns: stop building, stop diesel, stop children going to school. Farm fires are real. So is a city that still has no public transport the size of its car fleet.",
-        url: "https://thewire.in/environment",
-      },
-      {
-        outletId: "scroll",
-        articleOffset: 4,
-        headline:
-          "GRAP-IV, explained: what is banned in Delhi-NCR from tonight",
-        snippet:
-          "Construction on most sites stops. BS-III petrol and BS-IV diesel cars stay off the road. Schools from nursery to Class V shift online. The order follows a 452 reading at Anand Vihar at 4 pm.",
-        url: "https://scroll.in/topic/environment",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: -1,
-        headline:
-          "CAQM reimposes GRAP-IV after Anand Vihar AQI crosses 450",
-        snippet:
-          "The Commission said winds had dropped below 5 km/h and Punjab’s remaining paddy residue fires were still visible on satellite. The Delhi government asked for more central CRPF for enforcement.",
-        url: "https://www.thehindu.com/news/cities/Delhi/",
-      },
-      {
-        outletId: "ndtv",
-        articleOffset: -6,
-        headline:
-          "Delhi schools go online for juniors as GRAP-IV returns; AQI 450+",
-        snippet:
-          "Parents queued for N95 masks in Mayur Vihar. Doctors at AIIMS said paediatric OPD numbers were already up. The environment minister blamed ‘unfavourable meteorology’ and farm fires.",
-        url: "https://www.ndtv.com/delhi-news",
-      },
-      {
-        outletId: "toi",
-        articleOffset: 3,
-        headline:
-          "Chokehold: Delhi AQI hits 450, GRAP-IV curbs back from midnight",
-        snippet:
-          "Only odd-even is off the table for now. Officials said they will watch Friday’s 6 am reading. Gurugram and Noida copy the construction halt; Ghaziabad will decide at 10 pm.",
-        url: "https://timesofindia.indiatimes.com/city/delhi",
-      },
-      {
-        outletId: "ht",
-        articleOffset: -5,
-        headline:
-          "GRAP-IV in force: what NCR residents can and cannot do tomorrow",
-        snippet:
-          "Work-from-home is advised for government offices. Interstate diesel buses need a GRAP pass. The full order is on the CAQM site; resident welfare groups asked for park closures too.",
-        url: "https://www.hindustantimes.com/cities/delhi-news",
-      },
-      {
-        outletId: "indiatoday",
-        articleOffset: 1,
-        headline:
-          "Delhi’s winter script: same smog, same GRAP, same blame game with Punjab",
-        snippet:
-          "Satellites still pick up fires. The city’s own trucks still idle. A week of GRAP-IV will clean the chart if the wind turns. It will not clean the next decade.",
-        url: "https://www.indiatoday.in/cities/delhi",
-      },
-    ],
-  },
-  {
-    id: "adelaide-test",
-    kicker: "Border-Gavaskar Trophy",
-    title: "India take a 2–0 lead in Adelaide, win by eight wickets",
-    dek: "Bumrah takes five. Gill’s hundred in the chase ends the Test before tea on day four. Selectors now argue about the Perth XI.",
-    articles: [
-      {
-        outletId: "theprint",
-        articleOffset: 1,
-        headline:
-          "Adelaide was a bowling win that Gill had the manners to finish",
-        snippet:
-          "Five-fors travel. Hundreds on a wearing pitch travel further. The series lead is 2–0, which is also the moment Indian cricket starts selecting as if the job is done.",
-        url: "https://theprint.in/sport/",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: 2,
-        headline:
-          "Bumrah’s five-wicket haul sets up India’s eight-wicket win in Adelaide",
-        snippet:
-          "Australia were 147 all out in the second innings. Shubman Gill was unbeaten on 104 when the winning runs came through covers. The third Test in Perth begins 14 December.",
-        url: "https://www.thehindu.com/sport/cricket/",
-      },
-      {
-        outletId: "indianexpress",
-        articleOffset: 3,
-        headline:
-          "2–0 in Australia: India’s attack did the hard yards, Gill did the flourish",
-        snippet:
-          "The visitors needed 198. They got there with eight wickets standing and a session to spare. Pat Cummins said the pitch ‘went’ after lunch; Rohit Sharma, in the box, called it a ‘complete game’.",
-        url: "https://indianexpress.com/section/sports/",
-      },
-      {
-        outletId: "ndtv",
-        articleOffset: 2,
-        headline:
-          "India beat Australia by 8 wickets in Adelaide, lead series 2–0",
-        snippet:
-          "Bumrah 5/41. Gill 104 not out. Highlights and the presentation, including the Player of the Match, are on the broadcast and the NDTV sports desk.",
-        url: "https://sports.ndtv.com/cricket",
-      },
-      {
-        outletId: "toi",
-        articleOffset: -2,
-        headline:
-          "Gill ton, Bumrah five-for: India crush Australia, 2–0 up Down Under",
-        snippet:
-          "The dressing room danced on the Adelaide outfield. Selectors will meet on the flight to Perth. A call on the third seamer is the only real debate left.",
-        url: "https://timesofindia.indiatimes.com/sports/cricket",
-      },
-      {
-        outletId: "indiatoday",
-        articleOffset: -5,
-        headline:
-          "Why Adelaide may be the most complete Indian Test win of this tour",
-        snippet:
-          "Pace, patience, and a chase without panic. The magazine XI for Perth keeps the same attack and asks whether a second spinner is a luxury on a faster ground.",
-        url: "https://www.indiatoday.in/sports/cricket",
-      },
-      {
-        outletId: "ht",
-        articleOffset: 4,
-        headline:
-          "India go 2–0 up as Gill hundred seals Adelaide before tea on day four",
-        snippet:
-          "Crowd figures were the best of the summer for a weekday. BCCI said the next Test is sold close to capacity. No injury flags from the physio tent.",
-        url: "https://www.hindustantimes.com/cricket",
-      },
-      {
-        outletId: "republic",
-        articleOffset: -4,
-        headline:
-          "India dominate Adelaide: Bumrah, Gill script 2–0 series lead in Australia",
-        snippet:
-          "A foreign press box that came to write an Australian revival left talking about India’s depth. The team has not led 2–0 here in a decade of trying.",
-        url: "https://www.republicworld.com/sports",
-      },
-    ],
-  },
-  {
-    id: "lac-talks",
-    kicker: "Foreign desk",
-    title: "Special Representatives meet in Delhi; no joint statement on Depsang",
-    dek: "Talks on a limited patrol understanding at the LAC ran late. MEA and Beijing put out separate lines. The maps, for now, stay in the room.",
-    articles: [
-      {
-        outletId: "theprint",
-        articleOffset: -1,
-        headline:
-          "No joint statement is the statement: Depsang is still the file that will not close",
-        snippet:
-          "A ‘limited patrol understanding’ without a map is a press line. The SRs met for six hours. If buffer zones are shrinking, Delhi should say so; if they are not, stop leaking that they might.",
-        url: "https://theprint.in/diplomacy/",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: 3,
-        headline:
-          "India, China Special Representatives hold talks in New Delhi on LAC",
-        snippet:
-          "The Ministry of External Affairs said the discussion was ‘frank and in-depth’. China’s statement mentioned ‘the situation in the border areas’ and a desire to ‘stabilise’ patrols. No date for a follow-up.",
-        url: "https://www.thehindu.com/news/national/",
-      },
-      {
-        outletId: "indianexpress",
-        articleOffset: 1,
-        headline:
-          "Depsang on the table, maps off the communique: what the SR round actually produced",
-        snippet:
-          "Officials familiar with the briefing said both sides talked about a limited patrol protocol. They did not agree on coordinates. Troops remain in the same general areas as last winter.",
-        url: "https://indianexpress.com/section/india/",
-      },
-      {
-        outletId: "toi",
-        articleOffset: 5,
-        headline:
-          "LAC talks in Delhi: India presses for Depsang patrols, China silent on maps",
-        snippet:
-          "Sources said India tabled a patrol calendar. The Chinese side asked for more time. MEA will brief a parliamentary panel next week.",
-        url: "https://timesofindia.indiatimes.com/india",
-      },
-      {
-        outletId: "republic",
-        articleOffset: -6,
-        headline:
-          "India holds the line in SR talks; China leaves without a joint statement",
-        snippet:
-          "New Delhi refused a form of words that would have treated buffer zones as normal. A limited protocol may still come. Sovereignty is not a communique.",
-        url: "https://www.republicworld.com/",
-      },
-      {
-        outletId: "swarajya",
-        articleOffset: -8,
-        headline:
-          "Talks without maps are how the LAC stays a Chinese talking point",
-        snippet:
-          "If Depsang is Indian, publish the patrol points. Strategic patience has a cost on the ridgeline. A second round that only ‘stabilises’ the status quo is a loss by another name.",
-        url: "https://swarajyamag.com/",
-      },
-      {
-        outletId: "opindia",
-        articleOffset: 2,
-        headline:
-          "Beijing wanted a joint line on ‘stabilisation’. India did not give it one",
-        snippet:
-          "The separate statements tell you who needed the photo more. China can brief its press about peace; the PLA still sits where it sat. Delhi was right to keep the maps in the room.",
-        url: "https://www.opindia.com/",
-      },
-    ],
-  },
-  {
-    id: "dpdp-penalty",
-    kicker: "Regulation",
-    title: "Data Protection Board fines a major platform ₹210 crore over children’s data",
-    dek: "The first large DPDP penalty lands. The company says it will appeal. Privacy groups wanted a bigger number; the IT ministry calls it proof the Act has teeth.",
-    articles: [
-      {
-        outletId: "theprint",
-        articleOffset: 3,
-        headline:
-          "₹210 crore is a headline. The DPDP test is whether the next case is faster",
-        snippet:
-          "A first penalty had to land somewhere. Children’s accounts were the cleanest file. If the Board now takes eighteen months on every adult-data complaint, platforms will treat this as a one-off.",
-        url: "https://theprint.in/tech/",
-      },
-      {
-        outletId: "wire",
-        articleOffset: 1,
-        headline:
-          "A children’s-data fine that still leaves the rest of the DPDP Act untested",
-        snippet:
-          "The order is narrowly drawn: under-18 accounts, default settings, and a failure to delete. It does not touch targeted ads on adults, government requests, or the Act’s wide exemptions.",
-        url: "https://thewire.in/tech",
-      },
-      {
-        outletId: "scroll",
-        articleOffset: -3,
-        headline:
-          "₹210 crore DPDP penalty: what the Board found, and what the company can still do",
-        snippet:
-          "The platform has 45 days to appeal at the TDSAT. The Board published a redacted order this evening. Age-gating, not the ad business, is the finding that will travel.",
-        url: "https://scroll.in/topic/technology",
-      },
-      {
-        outletId: "hindu",
-        articleOffset: 2,
-        headline:
-          "Data Protection Board imposes ₹210-crore penalty for lapses on children’s data",
-        snippet:
-          "The order cites failure to obtain verifiable parental consent and to honour deletion requests. The company said it disagrees with the Board’s reading of ‘significant data fiduciary’ duties.",
-        url: "https://www.thehindu.com/sci-tech/technology/",
-      },
-      {
-        outletId: "ndtv",
-        articleOffset: 4,
-        headline:
-          "First big DPDP fine: ₹210 crore on social platform over kids’ accounts",
-        snippet:
-          "The IT minister said the Act ‘is not a paper tiger’. Opposition MPs said the amount is small relative to India revenue. The company will issue a note to users on Friday.",
-        url: "https://www.ndtv.com/india-news",
-      },
-      {
-        outletId: "indiatoday",
-        articleOffset: -8,
-        headline:
-          "DPDP’s first bite: why the Board started with children, and why firms should worry",
-        snippet:
-          "Children’s data is the easiest case to explain to a court. Fiduciaries watching this order should assume the Board will reuse the same template on consent logs next.",
-        url: "https://www.indiatoday.in/technology",
-      },
-      {
-        outletId: "ht",
-        articleOffset: 3,
-        headline:
-          "₹210 crore fine: what Indian users of the platform should do now",
-        snippet:
-          "Parents can still request deletion under the order. The company app will show a prompt, a person familiar with the product said. No requirement, yet, to log every user out.",
-        url: "https://www.hindustantimes.com/india-news",
-      },
-      {
-        outletId: "opindia",
-        articleOffset: 3,
-        headline:
-          "Privacy activists wanted a scalping. The Board issued a fine — and that is how law works",
-        snippet:
-          "Every new regulator is asked to perform anger. ₹210 crore is not theatre; it is a number a company can appeal. The DPDP Act was meant to police platforms, not to feed a boycott.",
-        url: "https://www.opindia.com/",
+          "He asked visitors to travel through villages, walk old city streets, and experience festivals if they wish to understand India's creative spirit.",
+        url: "https://www.republicworld.com/india/india-known-for-its-artistic-originality-creativity-pm-modi-urges-international-guests-at-india-biennale-26-to-explore-indias-everyday-life-2026-12-07-142748",
       },
     ],
   },
