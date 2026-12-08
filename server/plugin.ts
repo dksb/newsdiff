@@ -4,7 +4,6 @@ import { sampleDayPayload } from "../src/lib/sample-payload";
 import { istStamp, istTodayIso } from "../src/lib/ist";
 import { refreshDay } from "./ingest";
 import {
-  REFRESH_MS,
   msUntilRefresh,
   readJobMeta,
   readStoredDay,
@@ -45,7 +44,7 @@ export function newsDayPlugin(): Plugin {
         console.info(
           `[newsdiff] stored ${day.isoDate} (${day.topics.length} topics, merge refresh)`,
         );
-        arm(REFRESH_MS);
+        arm(msUntilRefresh(day.isoDate));
         return JSON.stringify(day);
       })
       .finally(() => {

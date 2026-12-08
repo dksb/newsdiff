@@ -23,7 +23,16 @@ export function ArticleCard({
       <span className="visually-hidden">
         {leaning}. Sample score {article.score} of 100, left to right.
       </span>
-      <h3 className="headline">{article.headline}</h3>
+      <h3 className="headline">
+        <a
+          href={article.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={article.headline}
+        >
+          {article.headline}
+        </a>
+      </h3>
       {article.snippet &&
       article.snippet.toLowerCase() !== article.headline.toLowerCase() ? (
         <p className="snippet">{article.snippet}</p>

@@ -58,6 +58,6 @@ export type DayPayload = {
   cacheKey: string;
   /** When the clustered day was written to disk. */
   storedAt: string;
-  /** When the 2-hour refresh last merged into this snapshot. */
+  /** When the even-hour refresh last merged into this snapshot. */
   refreshedAt?: string;
 };
